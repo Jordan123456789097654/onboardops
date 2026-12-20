@@ -30,7 +30,12 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
       <div className="card p-4 text-[13px]">
         <h2 className="flex items-center gap-2 text-sm font-semibold"><Globe className="h-4 w-4" />Custom domain</h2>
         {!domain ? (
-          <p className="mt-2 text-soft">Custom domains are disabled right now. Share your <code className="mono text-xs">{staffUrl}</code> link with your team instead.</p>
+          <form className="mt-2 space-y-3" onSubmit={(e) => { e.preventDefault(); exec(() => connectDomainAction({ domain: name }), { success: "Domain added. Now add the DNS records below.", onOk: () => router.refresh() }); }}>
+            <p className="text-soft">Put your staff sign-in on your own address, such as <span className="mono">hr.yourcompany.com</span>. Point your domain&apos;s DNS to OnboardOps (or forward it to <code className="mono text-xs">{staffUrl}</code>).</p>
+            <Field label="Domain"><input className="input mono" value={name} onChange={(e) => setName(e.target.value)} placeholder="hr.yourcompany.com" /></Field>
+            <button className="btn-primary" disabled={pending || name.length < 4}>{pending ? "Connecting…" : "Connect domain"}</button>
+            {!vercel && <p className="text-xs text-soft">Automatic host connection is not configured on this server (NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID), so the domain must also be added as a domain alias in Netlify by the site owner.</p>}
+          </form>
         ) : (
           <div className="mt-2 space-y-3">
             <div className="flex flex-wrap items-center gap-2"><span className="mono text-sm font-medium">{domain}</span>{status === "VERIFIED" ? <Badge value="ACTIVE" label="Connected" /> : status === "ERROR" ? <Badge value="FAILED" label="Error" /> : <Badge value="PENDING" label="Waiting for DNS" />}{status === "VERIFIED" && <a className="text-accent underline" href={`https://${domain}`} target="_blank" rel="noreferrer">Open</a>}</div>
