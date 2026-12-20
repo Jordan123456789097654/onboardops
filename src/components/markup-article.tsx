@@ -1,19 +1,24 @@
 import { parseMarkup } from "@/lib/email-markup";
 import { cn } from "@/lib/utils";
 
-const INLINE = /\[([^\]\n]{1,120})\]\((https:\/\/[^\s)]{1,400}|mailto:[^\s)]{1,200}|\/[^\s)/][^\s)]{0,300})\)|\*\*([^*\n]{1,200})\*\*/g;
+const INLINE = /\[([^\]\n]{1,160})\]\((https?:\/\/[^\s)]{1,400}|mailto:[^\s)]{1,200}|\/[^\s)]{0,300})\)|`([^`\n]{1,200})`|\*\*([^*\n]{1,250})\*\*|\*([^*\n]{1,250})\*/g;
 
-/** **bold** and [label](https://link or /page). Everything else is plain text, so nothing a writer types can inject markup. */
+/** **bold**, *italic*, `code`, and [label](url). Plain text stays safe against HTML injection. */
 function inline(text: string): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   let last = 0;
   let i = 0;
   for (const m of text.matchAll(INLINE)) {
     if (m.index! > last) out.push(text.slice(last, m.index));
-    if (m[3] !== undefined) out.push(<strong key={i++} className="font-semibold text-ink">{m[3]}</strong>);
-    else {
+    if (m[3] !== undefined) {
+      out.push(<code key={i++} className="mono rounded bg-muted px-1.5 py-0.5 text-[13px] text-ink">{m[3]}</code>);
+    } else if (m[4] !== undefined) {
+      out.push(<strong key={i++} className="font-semibold text-ink">{inline(m[4])}</strong>);
+    } else if (m[5] !== undefined) {
+      out.push(<em key={i++} className="italic">{inline(m[5])}</em>);
+    } else {
       const external = !m[2].startsWith("/");
-      out.push(<a key={i++} href={m[2]} className="text-accent underline underline-offset-2" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{m[1]}</a>);
+      out.push(<a key={i++} href={m[2]} className="text-accent underline underline-offset-2" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>{inline(m[1])}</a>);
     }
     last = m.index! + m[0].length;
   }
@@ -38,7 +43,9 @@ export function MarkupArticle({ body, className }: { body: string; className?: s
       {blocks.map((b, i) => {
         switch (b.t) {
           case "p": return <p key={i}>{lines(b.v)}</p>;
-          case "h": return <h2 key={i} className="pt-4 text-xl font-semibold text-ink">{b.v}</h2>;
+          case "h": return <h2 key={i} className="pt-4 text-xl font-semibold text-ink">{inline(b.v)}</h2>;
+          case "h3": return <h3 key={i} className="pt-2 text-base font-semibold text-ink">{inline(b.v)}</h3>;
+          case "hr": return <hr key={i} className="my-6 border-t border-line" />;
           case "ul": return <ul key={i} className="list-disc space-y-1.5 pl-6">{b.v.map((x, j) => <li key={j}>{inline(x)}</li>)}</ul>;
           case "ol": return <ol key={i} className="list-decimal space-y-2 pl-6">{b.v.map((x, j) => <li key={j}>{inline(x)}</li>)}</ol>;
           case "details": return (

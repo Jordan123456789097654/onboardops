@@ -66,7 +66,9 @@ export function parseMarkup(body: string): EmailBlock[] {
     const line = raw.trimEnd();
     const t = line.trim();
     if (!t) { flush(); continue; }
-    if (/^##\s+/.test(t)) { flush(); out.push({ t: "h", v: t.replace(/^##\s+/, "") }); continue; }
+    if (/^([-*_])\1{2,}$/.test(t)) { flush(); out.push({ t: "hr" }); continue; }
+    if (/^###\s+/.test(t)) { flush(); out.push({ t: "h3", v: t.replace(/^###\s+/, "") }); continue; }
+    if (/^#{1,2}\s+/.test(t)) { flush(); out.push({ t: "h", v: t.replace(/^#{1,2}\s+/, "") }); continue; }
     if (/^\[details\]$/i.test(t)) { flush(); details = []; continue; }
     if (details) {
       const m = t.match(/^([^:]{1,40}):\s*(.+)$/);

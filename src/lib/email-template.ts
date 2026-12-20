@@ -4,6 +4,8 @@ import type { EmailIcon } from "./email-assets";
 export type EmailBlock =
   | { t: "p"; v: string }
   | { t: "h"; v: string }
+  | { t: "h3"; v: string }
+  | { t: "hr" }
   | { t: "ul"; v: string[] }
   | { t: "ol"; v: string[] }
   | { t: "details"; v: [string, string][] }
@@ -69,6 +71,8 @@ export function buildEmail(s: EmailSpec): { html: string; text: string } {
     switch (b.t) {
       case "p": return `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.65;color:#52525b;text-align:left" class="muted">${rich(b.v)}</p>`;
       case "h": return `<h2 class="title" style="margin:22px 0 8px 0;font-family:${FONT};font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.01em;color:#09090b;text-align:left">${esc(b.v)}</h2>`;
+      case "h3": return `<h3 class="title" style="margin:16px 0 6px 0;font-family:${FONT};font-size:15px;line-height:1.35;font-weight:600;color:#09090b;text-align:left">${esc(b.v)}</h3>`;
+      case "hr": return `<hr style="margin:24px 0;border:0;border-top:1px solid #e4e4e7" />`;
       case "ul": return `<ul style="margin:0 0 14px 0;padding:0 0 0 22px;text-align:left;font-size:15px;line-height:1.7;color:#27272a" class="body">${b.v.map((i) => `<li style="margin-bottom:4px">${rich(i)}</li>`).join("")}</ul>`;
       case "ol": return `<ol style="margin:0 0 14px 0;padding:0 0 0 22px;text-align:left;font-size:15px;line-height:1.7;color:#27272a" class="body">${b.v.map((i) => `<li style="margin-bottom:6px">${rich(i)}</li>`).join("")}</ol>`;
       case "details": return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 20px 0;border:1px solid #e4e4e7;border-radius:10px;background:#fafafa" class="panel"><tbody>${b.v.map(([k, v], i) => `<tr><td style="padding:10px 14px;${i ? "border-top:1px solid #e4e4e7;" : ""}text-align:left"><div style="font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#71717a" class="muted">${esc(k)}</div><div style="margin-top:2px;font-size:14px;line-height:1.5;color:#18181b" class="body">${nl2br(v)}</div></td></tr>`).join("")}</tbody></table>`;
@@ -79,6 +83,8 @@ export function buildEmail(s: EmailSpec): { html: string; text: string } {
     switch (b.t) {
       case "p": return [plainInline(b.v), ""];
       case "h": return [b.v.toUpperCase(), ""];
+      case "h3": return [b.v, ""];
+      case "hr": return ["---", ""];
       case "ul": return [...b.v.map((i) => `- ${plainInline(i)}`), ""];
       case "ol": return [...b.v.map((i, n) => `${n + 1}. ${plainInline(i)}`), ""];
       case "details": return [...b.v.map(([k, v]) => `${k}: ${plainInline(v)}`), ""];
