@@ -277,19 +277,19 @@ export function AuthForm({ mode, providers = [], oauthError }: { mode: "login" |
                   const label = p === "google" ? "Google" : "GitHub";
                   const icon = p === "google" ? <GoogleIcon className="h-4 w-4" /> : <GitHubIcon className="h-4 w-4" />;
                   if (mode === "login") return <a key={p} className="btn w-full" href={`/api/auth/oauth/${p}/start?mode=login`}>{icon}Continue with {label}</a>;
-                  const needsCompany = kind === "OWNER" && f.workspaceName.trim().length < 2;
                   const go = () => {
-                    const q = new URLSearchParams({ mode: "signup", terms: "1", kind, company: f.workspaceName.trim() });
+                    const q = new URLSearchParams({ mode: "signup", terms: "1", kind });
+                    if (f.workspaceName.trim().length >= 2) q.set("company", f.workspaceName.trim());
                     try { const r = localStorage.getItem("oo-ref"); if (r) q.set("ref", r); } catch {}
                     const a = new URLSearchParams(window.location.search).get("address"); if (a) q.set("address", a);
                     window.location.href = `/api/auth/oauth/${p}/start?${q.toString()}`;
                   };
-                  return <button key={p} type="button" className="btn w-full" disabled={!accept || needsCompany} title={!accept ? "Accept the terms first" : needsCompany ? "Enter your company name first" : undefined} onClick={go}>{icon}Sign up with {label}</button>;
+                  return <button key={p} type="button" className="btn w-full" disabled={!accept} title={!accept ? "Accept the terms first" : undefined} onClick={go}>{icon}Sign up with {label}</button>;
                 })}
                 {mode === "register" && (
                   <p className="text-xs text-soft">
-                    Tick the terms{kind === "OWNER" ? " and enter your company name" : ""} above first.
-                    {kind === "OWNER" && " You’ll upload your company logo during first setup."}
+                    Tick the terms above first.
+                    {kind === "OWNER" && " You can set or change your company name and logo during first setup."}
                   </p>
                 )}
               </div>

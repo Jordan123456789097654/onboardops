@@ -26,8 +26,7 @@ export async function GET(req: Request, { params }: { params: { provider: string
     extra.kind = q.get("kind") === "EMPLOYEE" ? "EMPLOYEE" : "OWNER";
     if (extra.kind === "OWNER") {
       const company = (q.get("company") ?? "").trim().slice(0, 80);
-      if (company.length < 2) redirect(back("company"));
-      extra.company = company;
+      if (company.length >= 2) extra.company = company;
     }
     const ref = q.get("ref"); if (ref && /^[a-z0-9-]{3,30}$/i.test(ref)) extra.ref = ref.toLowerCase();
     const address = q.get("address"); if (address && /^[a-z0-9-]{3,60}$/i.test(address)) extra.address = address.toLowerCase();

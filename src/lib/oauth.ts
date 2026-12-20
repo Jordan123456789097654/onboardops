@@ -229,14 +229,15 @@ export async function resolveOAuth(p: Profile, flow: OAuthFlow): Promise<Resolut
 
   // New account. The provider already verified the email, so it is marked verified. The password is a random value nobody knows; the person can set one later.
   const passwordHash = await randomPasswordHash();
-  const owner = flow.kind !== "EMPLOYEE" && !!flow.company;
-  let slug = slugify(flow.company || "");
+  const owner = flow.kind !== "EMPLOYEE";
+  const companyName = flow.company || `${(p.name || "").trim().split(/\s+/)[0] || "My"}'s Workspace`;
+  let slug = slugify(companyName);
   if (owner && (await prisma.workspace.findUnique({ where: { slug } }))) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
   const out = await prisma.$transaction(async (tx) => {
     const u = await tx.user.create({ data: { email: p.email, name: p.name, passwordHash, emailVerifiedAt: new Date() } });
     await tx.oAuthAccount.create({ data: { userId: u.id, provider: p.provider, providerAccountId: p.id, email: p.email, lastLoginAt: new Date() } });
     if (!owner) return { userId: u.id };
-    const ws = await tx.workspace.create({ data: { name: flow.company!, slug } });
+    const ws = await tx.workspace.create({ data: { name: companyName, slug } });
     const member = await tx.workspaceMember.create({ data: { workspaceId: ws.id, userId: u.id, role: "OWNER" } });
     await writeAudit(tx, { workspaceId: ws.id, actorMemberId: member.id, actorName: u.name, actionType: "WORKSPACE_CREATED", targetType: "Workspace", targetId: ws.id, summary: `Workspace "${ws.name}" created (signed up with ${providerLabel[p.provider]})` });
     await writeAudit(tx, { workspaceId: ws.id, actorMemberId: member.id, actorName: u.name, actionType: "TERMS_ACCEPTED", targetType: "User", targetId: u.id, summary: `${u.name} accepted the Terms of Service, Privacy Policy and Beta Program Terms (version 2026-11-21)` });
