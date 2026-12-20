@@ -15,7 +15,7 @@ export function isMainHost(host: string) {
   const extra = (process.env.MAIN_HOSTS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const b = base();
   if ([b, `www.${b}`, "onboardops.org", "www.onboardops.org", DEFAULT_API_HOST, getApiHost(), "localhost", "127.0.0.1", "::1", ...extra].includes(host)) return true;
-  if (host.endsWith(".vercel.app")) return true;
+  if (host.endsWith(".vercel.app") || host.endsWith(".netlify.app")) return true;
   return false; // includes custom domains and *.localhost (used to test custom domains locally)
 }
 
