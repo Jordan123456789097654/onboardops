@@ -50,7 +50,6 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
             </div>
             <Field label="Domain"><input className="input mono" value={name} onChange={(e) => setName(e.target.value)} placeholder="hr.yourcompany.com" /></Field>
             <button className="btn-primary" disabled={pending || name.length < 4}>{pending ? "Connecting…" : "Connect domain"}</button>
-            {!vercel && <p className="text-xs text-soft">Automatic host connection is not configured on this server (NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID), so the domain must also be added as a domain alias in Netlify by the site owner.</p>}
           </form>
         ) : (
           <div className="mt-2 space-y-3">
@@ -60,7 +59,6 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
               <>
                 <p className="text-soft">Add these records at your domain provider (where you bought the domain). Changes can take a few minutes to a few hours to spread.</p>
                 <div className="overflow-x-auto rounded-md border border-line"><table className="w-full border-collapse text-left text-xs"><thead><tr>{["Type", "Name / host", "Value"].map((h) => <th key={h} className="th !static">{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}><td className="td mono !text-xs">{r[0]}</td><td className="td mono !text-xs">{r[1]}</td><td className="td mono break-all !text-xs">{r[2]} <button className="ml-1 text-accent" onClick={() => copy(r[2])}>copy</button></td></tr>)}</tbody></table></div>
-                {details?.manual && <p className="text-xs text-soft">Check runs a DNS lookup. The domain must also be added to the Vercel project; ask the OnboardOps site owner if it is not yet.</p>}
               </>
             )}
             <div className="flex flex-wrap gap-2">

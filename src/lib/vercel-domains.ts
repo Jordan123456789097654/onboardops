@@ -5,12 +5,7 @@ const token = () => process.env.VERCEL_API_TOKEN;
 const project = () => process.env.VERCEL_PROJECT_ID;
 const team = () => (process.env.VERCEL_TEAM_ID ? `teamId=${encodeURIComponent(process.env.VERCEL_TEAM_ID)}` : "");
 
-const NETLIFY_API = "https://api.netlify.com/api/v1";
-const netlifyToken = () => process.env.NETLIFY_AUTH_TOKEN?.trim();
-const netlifySiteId = () => process.env.NETLIFY_SITE_ID?.trim() || process.env.SITE_ID?.trim();
-export const netlifyConfigured = () => !!netlifyToken() && !!netlifySiteId();
-
-export const vercelConfigured = () => (!!token() && !!project()) || netlifyConfigured();
+export const vercelConfigured = () => false;
 
 export type DomainDetails = {
   apex: boolean;
@@ -36,17 +31,6 @@ async function call(method: string, path: string, body?: unknown) {
 const DEFAULT_CNAME = process.env.CUSTOM_DOMAIN_CNAME?.trim() || "cname.onboardops.org";
 const DEFAULT_A = "75.2.60.5";
 
-async function netlifyCall(method: string, path: string, body?: unknown) {
-  const res = await fetch(`${NETLIFY_API}${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${netlifyToken()}`, "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(15000),
-  });
-  const json = await res.json().catch(() => ({}));
-  return { ok: res.ok, status: res.status, json: json as Record<string, any> };
-}
-
 export function isApex(domain: string) {
   return domain.split(".").length <= 2; // good enough for example.com; multi-part TLDs (co.uk) are treated as subdomains of the TLD, so use A/CNAME guidance from Vercel's config
 }
@@ -67,63 +51,17 @@ export function validateDomain(raw: string, opts?: { allowPartnerSubdomain?: boo
   return { ok: true, domain };
 }
 
-/** Adds the domain to Netlify (or Vercel) and returns what the customer must add at their DNS provider. */
+/** Returns the DNS records the customer must add at their domain provider. */
 export async function connectDomain(domain: string): Promise<DomainDetails> {
   const isSub = isOnboardOpsSubdomain(domain);
-  const base: DomainDetails = { apex: isApex(domain), cname: DEFAULT_CNAME, a: DEFAULT_A, verification: [], verified: isSub, misconfigured: !isSub, manual: !vercelConfigured() };
-  if (netlifyConfigured()) {
-    const site = await netlifyCall("GET", `/sites/${encodeURIComponent(netlifySiteId()!)}`);
-    if (!site.ok) return { ...base, manual: false, error: site.json?.message ?? `Netlify responded ${site.status}` };
-    const siteHost = DEFAULT_CNAME;
-    const aliases: string[] = Array.isArray(site.json.domain_aliases) ? site.json.domain_aliases.map((x: unknown) => String(x).toLowerCase()) : [];
-    if (!aliases.includes(domain.toLowerCase()) && String(site.json.custom_domain ?? "").toLowerCase() !== domain.toLowerCase()) {
-      const upd = await netlifyCall("PATCH", `/sites/${encodeURIComponent(netlifySiteId()!)}`, { domain_aliases: [...aliases, domain.toLowerCase()] });
-      if (!upd.ok) return { ...base, cname: siteHost, manual: false, error: upd.json?.message ?? `Netlify responded ${upd.status}` };
-    }
-    return refreshDomain(domain, { ...base, cname: siteHost });
-  }
-  if (!token() || !project()) return base;
-  const add = await call("POST", `/v10/projects/${project()}/domains`, { name: domain });
-  if (!add.ok && add.status !== 409) {
-    if (isSub) return { ...base, verified: true, misconfigured: false };
-    return { ...base, manual: false, error: add.json?.error?.message ?? `Vercel responded ${add.status}` };
-  }
-  if (isSub) return { ...base, manual: false, verified: true, misconfigured: false };
+  const base: DomainDetails = { apex: isApex(domain), cname: DEFAULT_CNAME, a: DEFAULT_A, verification: [], verified: isSub, misconfigured: !isSub, manual: true };
   return refreshDomain(domain, base);
 }
 
-/** Reads the current state from Netlify/Vercel (and triggers its verification check). */
+/** Checks public DNS for cname.onboardops.org or the site IP. */
 export async function refreshDomain(domain: string, prev?: Partial<DomainDetails>): Promise<DomainDetails> {
-  const isSub = isOnboardOpsSubdomain(domain);
-  const base: DomainDetails = { apex: isApex(domain), cname: DEFAULT_CNAME, a: DEFAULT_A, verification: [], verified: isSub, misconfigured: !isSub, manual: !vercelConfigured(), ...prev };
-  if (netlifyConfigured()) {
-    const chk = await manualCheck(domain, { ...base, manual: false });
-    if (chk.verified) {
-      await netlifyCall("POST", `/sites/${encodeURIComponent(netlifySiteId()!)}/ssl`).catch(() => {});
-    }
-    return { ...chk, manual: false };
-  }
-  if (isSub) return { ...base, verified: true, misconfigured: false, error: undefined };
-  if (!token() || !project()) return manualCheck(domain, base);
-  let info = await call("GET", `/v9/projects/${project()}/domains/${encodeURIComponent(domain)}`);
-  if (!info.ok) return { ...base, manual: false, error: info.json?.error?.message ?? `Vercel responded ${info.status}` };
-  if (!info.json.verified) {
-    const v = await call("POST", `/v9/projects/${project()}/domains/${encodeURIComponent(domain)}/verify`);
-    if (v.ok) info = { ...info, json: v.json };
-  }
-  const cfg = await fetch(url(`/v6/domains/${encodeURIComponent(domain)}/config`), { headers: { Authorization: `Bearer ${token()}` }, signal: AbortSignal.timeout(15000) }).then((r) => r.json()).catch(() => ({} as Record<string, any>));
-  const rec = (cfg.recommendedCNAME as { rank: number; value: string }[] | undefined)?.sort((x, y) => x.rank - y.rank)[0]?.value;
-  const ipv4 = (cfg.recommendedIPv4 as { rank: number; value: string[] }[] | undefined)?.sort((x, y) => x.rank - y.rank)[0]?.value?.[0];
-  return {
-    ...base,
-    manual: false,
-    cname: (rec ?? base.cname).replace(/\.$/, ""),
-    a: ipv4 ?? base.a,
-    verification: ((info.json.verification as DomainDetails["verification"]) ?? []).map((v) => ({ type: v.type, domain: v.domain, value: v.value, reason: v.reason })),
-    verified: !!info.json.verified,
-    misconfigured: cfg.misconfigured !== false,
-    error: undefined,
-  };
+  const base: DomainDetails = { apex: isApex(domain), cname: DEFAULT_CNAME, a: DEFAULT_A, verification: [], verified: false, misconfigured: true, manual: true, ...prev };
+  return manualCheck(domain, base);
 }
 
 /** Check public DNS for Netlify / Vercel targets. */
@@ -176,17 +114,6 @@ export async function listProjectDomains(): Promise<string[]> {
   return out;
 }
 
-export async function removeDomain(domain: string) {
-  if (netlifyConfigured()) {
-    const site = await netlifyCall("GET", `/sites/${encodeURIComponent(netlifySiteId()!)}`);
-    if (!site.ok) return { ok: false, error: site.json?.message ?? `Netlify responded ${site.status}` };
-    const aliases: string[] = Array.isArray(site.json.domain_aliases) ? site.json.domain_aliases.map((x: unknown) => String(x)) : [];
-    const next = aliases.filter((a) => a.toLowerCase() !== domain.toLowerCase());
-    if (next.length === aliases.length) return { ok: true };
-    const upd = await netlifyCall("PATCH", `/sites/${encodeURIComponent(netlifySiteId()!)}`, { domain_aliases: next });
-    return { ok: upd.ok, error: upd.json?.message as string | undefined };
-  }
-  if (!token() || !project()) return { ok: true };
-  const r = await call("DELETE", `/v9/projects/${project()}/domains/${encodeURIComponent(domain)}`);
-  return { ok: r.ok || r.status === 404, error: r.json?.error?.message as string | undefined };
+export async function removeDomain(_domain: string): Promise<{ ok: boolean; error?: string }> {
+  return { ok: true };
 }
