@@ -33,7 +33,7 @@ async function call(method: string, path: string, body?: unknown) {
   return { ok: res.ok, status: res.status, json: json as Record<string, any> };
 }
 
-const DEFAULT_CNAME = process.env.NETLIFY_SITE_HOST?.trim() || "onboardops-jd.netlify.app";
+const DEFAULT_CNAME = process.env.CUSTOM_DOMAIN_CNAME?.trim() || "cname.onboardops.org";
 const DEFAULT_A = "75.2.60.5";
 
 async function netlifyCall(method: string, path: string, body?: unknown) {
@@ -74,7 +74,7 @@ export async function connectDomain(domain: string): Promise<DomainDetails> {
   if (netlifyConfigured()) {
     const site = await netlifyCall("GET", `/sites/${encodeURIComponent(netlifySiteId()!)}`);
     if (!site.ok) return { ...base, manual: false, error: site.json?.message ?? `Netlify responded ${site.status}` };
-    const siteHost = typeof site.json.default_domain === "string" && site.json.default_domain ? site.json.default_domain : DEFAULT_CNAME;
+    const siteHost = DEFAULT_CNAME;
     const aliases: string[] = Array.isArray(site.json.domain_aliases) ? site.json.domain_aliases.map((x: unknown) => String(x).toLowerCase()) : [];
     if (!aliases.includes(domain.toLowerCase()) && String(site.json.custom_domain ?? "").toLowerCase() !== domain.toLowerCase()) {
       const upd = await netlifyCall("PATCH", `/sites/${encodeURIComponent(netlifySiteId()!)}`, { domain_aliases: [...aliases, domain.toLowerCase()] });

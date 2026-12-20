@@ -14,7 +14,7 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
   const [name, setName] = useState("");
   const copy = (t: string) => { navigator.clipboard?.writeText(t); toast("ok", "Copied"); };
   const staffUrl = `${baseUrl}/${slug}`;
-  const defaultCname = "onboardops-jd.netlify.app";
+  const defaultCname = "cname.onboardops.org";
   const defaultA = "75.2.60.5";
   const rows: [string, string, string][] = [];
   if (domain) {
