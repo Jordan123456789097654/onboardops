@@ -255,7 +255,7 @@ async function syncFromKener(force = false) {
       });
 
       const [latestPoints, ...commentResults] = await Promise.all([
-        rawMonitors.length
+        (activeIncidents.length > 0 || force) && rawMonitors.length
           ? fetchLatestMonitorStatuses(rawMonitors.filter((m) => m.is_hidden !== "YES" && m.status !== "INACTIVE").map((m) => m.tag))
           : Promise.resolve(new Map<string, { status: string; checkedAt: string | null }>()),
         ...activeIncidents.slice(0, 4).map(async (inc) => {
@@ -367,10 +367,17 @@ async function syncFromKener(force = false) {
 }
 
 export async function getIncidentSnapshot(opts?: { force?: boolean }): Promise<{ incidents: OpenIncident[]; resources: ResourceState[]; syncedAt: string | null }> {
-  await syncFromKener(!!opts?.force);
+  const force = !!opts?.force;
   try {
-    const row = await prisma.jobRun.findUnique({ where: { id: INCIDENTS_ROW_ID } });
-    const s = (row?.summary ?? {}) as IncidentStore;
+    let row = await prisma.jobRun.findUnique({ where: { id: INCIDENTS_ROW_ID } });
+    let s = (row?.summary ?? {}) as IncidentStore;
+    const syncedMs = s.syncedAt ? Date.parse(s.syncedAt) : 0;
+    const stale = !syncedMs || isNaN(syncedMs) || Date.now() - syncedMs >= 45_000;
+    if (force || stale) {
+      await syncFromKener(force);
+      row = await prisma.jobRun.findUnique({ where: { id: INCIDENTS_ROW_ID } });
+      s = (row?.summary ?? {}) as IncidentStore;
+    }
     const merged = new Map<string, OpenIncident>();
     for (const [k, v] of Object.entries(s.statusPage ?? s.open ?? {})) merged.set(`sp:${k}`, v);
     for (const [k, v] of Object.entries(s.webhook ?? {})) merged.set(`wh:${k}`, v);

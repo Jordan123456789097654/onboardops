@@ -7,13 +7,14 @@ import { MaintenanceScreen } from "./maintenance-screen";
 import type { AnnouncementState, MaintenanceState } from "@/lib/maintenance";
 import { areaFor, areasSentence, fmtLeft, lockedFor } from "@/lib/maintenance-areas";
 import { apiUrl } from "@/lib/service-role";
+import { useClientSession } from "./use-session";
 
 type Live = Pick<MaintenanceState, "enabled" | "upcoming" | "areas" | "noticeMinutes" | "message" | "eta" | "startsAt" | "endsAt">;
 
 export function MaintenanceGate({
   maintenance: initial,
   announcement,
-  isOwner,
+  isOwner: isOwnerProp,
   children,
 }: {
   maintenance: MaintenanceState;
@@ -21,30 +22,34 @@ export function MaintenanceGate({
   isOwner: boolean;
   children: React.ReactNode;
 }) {
+  const session = useClientSession();
+  const isOwner = isOwnerProp || session.isOwner;
   const pathname = usePathname() || "/";
   const [live, setLive] = useState<Live>(initial);
   const [skew, setSkew] = useState(0); // server time minus browser time
   const [now, setNow] = useState(() => Date.now());
   const maintenance: MaintenanceState = { ...initial, ...live };
-  // Keep the status fresh: slowly normally, quickly when a start or end time is close.
+  // Keep the status fresh: slowly normally, quickly when maintenance is active or a start/end time is close.
   useEffect(() => {
     let stop = false;
+    let lastPull = Date.now();
     const pull = async () => {
+      lastPull = Date.now();
       try {
-        const j = (await (await fetch("/api/maintenance", { cache: "no-store" })).json()) as Live & { now?: number };
+        const j = (await (await fetch("/api/maintenance")).json()) as Live & { now?: number };
         if (stop) return;
         setLive({ enabled: j.enabled, upcoming: j.upcoming, areas: j.areas?.length ? j.areas : initial.areas, noticeMinutes: j.noticeMinutes, message: j.message || initial.message, eta: j.eta, startsAt: j.startsAt, endsAt: j.endsAt });
         if (typeof j.now === "number") setSkew(j.now - Date.now());
       } catch { /* offline: keep what we have */ }
     };
     const near = () => { const t = Date.now() + skew; return [live.startsAt, live.endsAt].some((x) => x && Math.abs(Date.parse(x) - t) < 120000); };
-    const id = window.setInterval(() => { if (document.visibilityState === "visible" || near()) pull(); }, 20000);
-    const vis = () => { if (document.visibilityState === "visible") pull(); };
+    const intervalMs = live.enabled || near() ? 20_000 : 120_000;
+    const id = window.setInterval(() => { if (document.visibilityState === "visible" || near()) pull(); }, intervalMs);
+    const vis = () => { if (document.visibilityState === "visible" && Date.now() - lastPull >= 30_000) pull(); };
     document.addEventListener("visibilitychange", vis);
-    pull();
     return () => { stop = true; window.clearInterval(id); document.removeEventListener("visibilitychange", vis); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live.startsAt, live.endsAt]);
+  }, [live.enabled, live.startsAt, live.endsAt]);
   const ticking = maintenance.upcoming || !!maintenance.endsAt;
   useEffect(() => { if (!ticking) return; const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, [ticking]);
   // When a scheduled start passes, ask the server right away instead of waiting for the next poll.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AlertTriangle, ChevronDown, ChevronUp, ExternalLink, RefreshCw, ShieldAlert } from "lucide-react";
 import type { OutageView } from "@/lib/incidents";
+import { useClientSession } from "./use-session";
 
 export type { OutageView };
 
@@ -40,7 +41,9 @@ function fmtStamp(iso: string | null) {
   return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-export function OutageGate({ outage: initial, isOwner = false, children }: { outage: OutageView; isOwner?: boolean; children: React.ReactNode }) {
+export function OutageGate({ outage: initial, isOwner: isOwnerProp = false, children }: { outage: OutageView; isOwner?: boolean; children: React.ReactNode }) {
+  const session = useClientSession();
+  const isOwner = isOwnerProp || session.isOwner;
   const pathname = usePathname() || "/";
   const [live, setLive] = useState<OutageView>(initial);
   const [now, setNow] = useState(() => Date.now());
@@ -73,12 +76,19 @@ export function OutageGate({ outage: initial, isOwner = false, children }: { out
 
   // Poll /api/incidents so already-open tabs react automatically when an outage starts, updates, or clears.
   useEffect(() => {
-    const intervalMs = live.active ? 20_000 : 60_000;
+    let lastPull = Date.now();
+    const intervalMs = live.active ? 20_000 : 120_000;
     const id = window.setInterval(() => {
-      if (live.active || document.visibilityState === "visible") pull(false);
+      if (live.active || document.visibilityState === "visible") {
+        lastPull = Date.now();
+        pull(false);
+      }
     }, intervalMs);
     const vis = () => {
-      if (document.visibilityState === "visible") pull(false);
+      if (document.visibilityState === "visible" && Date.now() - lastPull >= 30_000) {
+        lastPull = Date.now();
+        pull(false);
+      }
     };
     document.addEventListener("visibilitychange", vis);
     return () => {

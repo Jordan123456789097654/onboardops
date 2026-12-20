@@ -8,6 +8,7 @@ import { ArrowRight, ChevronDown, Menu as MenuIcon, X } from "lucide-react";
 import { Brand, ThemeToggle } from "./ui";
 import { ScrollProgress, useScrolled } from "./motion";
 import { cn } from "@/lib/utils";
+import { useClientSession } from "./use-session";
 
 const main = [
   { href: "/why", label: "Why OnboardOps" },
@@ -17,6 +18,7 @@ const main = [
   { href: "/careers", label: "Careers" },
 ];
 const more = [
+  { href: "/tools", label: "Free tools", hint: "Discipline, policy, and handbook tools" },
   { href: "/security", label: "Security", hint: "How records are protected" },
   { href: "/support", label: "Help center", hint: "Guides and support" },
   { href: "/changelog", label: "Changelog", hint: "What's new" },
@@ -24,7 +26,9 @@ const more = [
   { href: "/about", label: "About", hint: "Who we are" },
 ];
 
-export function MarketingNav({ signedIn }: { signedIn: boolean }) {
+export function MarketingNav({ signedIn: signedInProp }: { signedIn: boolean }) {
+  const session = useClientSession();
+  const signedIn = signedInProp || session.signedIn;
   const path = usePathname();
   const scrolled = useScrolled(8);
   const [open, setOpen] = useState(false);

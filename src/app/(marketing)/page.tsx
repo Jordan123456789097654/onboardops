@@ -19,10 +19,9 @@ const Sandbox = dynamic(() => import("@/components/sandbox").then((m) => m.Sandb
 
 const headline = "Write it once. Prove it forever.".split(" ");
 const customers = [
-  { name: "RetailNetwork", logo: "/retailnetwork.jpg" },
-  { name: "Roleflow", logo: "/roleflow.png" },
+  { name: "RetailNetwork", logo: "/retailnetwork.jpg", note: "Multi-site retail training & shift compliance" },
+  { name: "Roleflow", logo: "/roleflow.png", note: "Structured onboarding & accountability records" },
 ];
-const marqueeItems = [...customers, ...customers, ...customers, ...customers, ...customers, ...customers];
 const reasons = [
   ["You can prove it", "Server-graded quizzes, signed notices and a tamper-evident audit log."],
   ["Fair to employees", "They see what is written, sign to confirm receipt, and can raise concerns safely."],
@@ -54,30 +53,31 @@ export default function Home() {
 
       <section className="mx-auto max-w-6xl px-4 pt-20" aria-label="Customers">
         <Reveal className="py-6">
-          <p className="mb-8 text-center text-sm font-medium tracking-wide text-soft">
+          <p className="mb-6 text-center text-sm font-medium tracking-wide text-soft">
             Teams using OnboardOps
           </p>
-          <div className="marquee-mask relative overflow-hidden py-2">
-            <div className="marquee-track items-center gap-12 pr-12">
-              {[...marqueeItems, ...marqueeItems].map((c, idx) => (
-                <div
-                  key={`${c.name}-${idx}`}
-                  className="group flex shrink-0 items-center gap-3.5 rounded-2xl border border-line/80 bg-surface/80 px-4 py-2.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/50"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={c.logo}
-                    width={48}
-                    height={48}
-                    alt={c.name}
-                    className="h-12 w-12 rounded-xl border border-line/60 object-cover transition-transform duration-200 group-hover:scale-105"
-                  />
-                  <span className="font-display text-base font-semibold tracking-[-0.02em] text-ink">
+          <div className="mx-auto grid max-w-2xl gap-4 sm:grid-cols-2">
+            {customers.map((c) => (
+              <div
+                key={c.name}
+                className="group flex items-center gap-3.5 rounded-2xl border border-line/80 bg-surface/80 px-4 py-3 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/50"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={c.logo}
+                  width={48}
+                  height={48}
+                  alt={c.name}
+                  className="h-12 w-12 shrink-0 rounded-xl border border-line/60 object-cover transition-transform duration-200 group-hover:scale-105"
+                />
+                <div className="min-w-0">
+                  <div className="font-display text-base font-semibold tracking-[-0.02em] text-ink">
                     {c.name}
-                  </span>
+                  </div>
+                  <p className="text-xs text-soft">{c.note}</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </Reveal>
       </section>
@@ -107,6 +107,17 @@ export default function Home() {
         <div className="mx-auto max-w-6xl px-4 py-20">
           <Reveal className="max-w-2xl"><p className="eyebrow">Try it</p><h2 className="section-title mt-2">Run the rules yourself</h2><p className="lead mt-3 !text-base">The same logic the app uses, on sample data in your browser. Nothing is saved.</p></Reveal>
           <Reveal delay={100} className="mt-8"><Sandbox /></Reveal>
+          <Reveal delay={140} className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-surface p-5">
+            <div>
+              <p className="text-sm font-semibold">Free HR &amp; operations tools</p>
+              <p className="mt-0.5 text-[13px] text-soft">Build a discipline ladder, draft a handbook outline, or check a write-up before you send it.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/tools/discipline-ladder" className="btn !h-9 !text-xs">Discipline ladder</Link>
+              <Link href="/tools/policy-builder" className="btn !h-9 !text-xs">Policy builder</Link>
+              <Link href="/tools" className="btn-primary !h-9 !text-xs">All free tools <ArrowRight className="h-3.5 w-3.5" /></Link>
+            </div>
+          </Reveal>
         </div>
       </section>
 

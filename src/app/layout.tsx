@@ -5,16 +5,12 @@ import { ToastProvider } from "@/components/ui";
 import { PwaRegister } from "@/components/pwa";
 import { UpdateOverlay } from "@/components/update-overlay";
 import { MaintenanceGate } from "@/components/maintenance-gate";
-import { getAnnouncementState, getMaintenanceState } from "@/lib/maintenance";
-import { getCurrentUser } from "@/lib/auth";
+import { getAnnouncementCached, getMaintenanceCached } from "@/lib/maintenance";
 import { AnnouncementModal } from "@/components/announcement-modal";
-import { getStaff } from "@/lib/platform";
 import { buildOutageView } from "@/lib/incidents";
 import { OutageGate } from "@/components/outage-gate";
 import { ChatMount } from "@/components/chat-mount";
 import { aiConfigured } from "@/lib/ai/groq";
-
-export const dynamic = "force-dynamic";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const display = Inter_Tight({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -32,15 +28,13 @@ export const metadata: Metadata = {
 const themeScript = `document.documentElement.classList.add('js');(function(){try{var t=localStorage.getItem('oo-theme');if(t==='system'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}else if(t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [maintenance, announcement, staff, outage, me] = await Promise.all([
-    getMaintenanceState(),
-    getAnnouncementState(),
-    getStaff(),
+  const [maintenance, announcement, outage] = await Promise.all([
+    getMaintenanceCached(),
+    getAnnouncementCached(),
     buildOutageView(),
-    getCurrentUser().catch(() => null),
   ]);
-  const isOwner = staff?.role === "OWNER";
-  const firstName = me?.name?.trim().split(/\s+/)[0] || null;
+  const isOwner = false;
+  const firstName: string | null = null;
   return (
     <html lang="en" className={`${inter.variable} ${display.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>

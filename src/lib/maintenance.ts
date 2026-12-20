@@ -240,12 +240,21 @@ export async function saveAnnouncementState(input: {
     updatedBy: input.updatedBy,
     updatedAt,
   };
+  annCached = null;
   await prisma.jobRun.upsert({
     where: { id: ANNOUNCEMENT_ROW_ID },
     create: { id: ANNOUNCEMENT_ROW_ID, name: "platform:announcement", ok: input.enabled, summary, durationMs: 0 },
     update: { ok: input.enabled, summary },
   });
   return getAnnouncementState();
+}
+
+let annCached: { at: number; v: AnnouncementState } | null = null;
+export async function getAnnouncementCached(): Promise<AnnouncementState> {
+  if (annCached && Date.now() - annCached.at < 5000) return annCached.v;
+  const v = await getAnnouncementState();
+  annCached = { at: Date.now(), v };
+  return v;
 }
 
 const BOT_UA = /bot|crawl|spider|slurp|headless|preview|monitor|uptime|lighthouse|pingdom|curl|wget|python|node-fetch|axios|go-http/i;
@@ -304,7 +313,9 @@ export async function recordSiteVisit(rawPath: string, who?: { ip: string; ua: s
         pg[todayKey] = { ...(pg[todayKey] ?? {}), [stage]: pageIds[stage].length };
       }
     }
-    pruneDays(uv); pruneDays(src); pruneDays(dev); pruneDays(cty); pruneDays(cmp); pruneDays(pg);
+    if (!sameDay) {
+      pruneDays(uv); pruneDays(src); pruneDays(dev); pruneDays(cty); pruneDays(cmp); pruneDays(pg);
+    }
     const paths: Record<string, number> = { ...(data.paths ?? {}) };
     paths[cleanPath] = (paths[cleanPath] || 0) + 1;
     const sortedPaths = Object.entries(paths)

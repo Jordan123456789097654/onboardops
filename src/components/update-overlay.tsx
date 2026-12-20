@@ -73,16 +73,19 @@ export function UpdateOverlay() {
     if (process.env.NODE_ENV !== "production" || !noPrint) return () => window.removeEventListener("oo:update", onEvent);
 
     let busy = false;
+    let lastCheck = Date.now();
     type V = { id?: string; version?: string; whatsNew?: string; bullets?: string[]; required?: boolean };
     const read = async (): Promise<V | null> => {
       try {
-        const r = await fetch("/api/version", { cache: "no-store" });
+        const r = await fetch("/api/version");
         return (await r.json()) as V;
       } catch { return null; }
     };
-    const check = async () => {
+    const check = async (fromEvent = false) => {
       if (busy || running.current || document.visibilityState === "hidden") return;
+      if (fromEvent && Date.now() - lastCheck < 60_000) return;
       busy = true;
+      lastCheck = Date.now();
       const v = await read();
       if (v?.id && v.id !== BAKED) {
         // Confirm once, so a deploy that is still rolling out does not flicker.
@@ -95,11 +98,12 @@ export function UpdateOverlay() {
       }
       busy = false;
     };
-    const timer = window.setInterval(check, 60000);
-    const onVis = () => { if (document.visibilityState === "visible") check(); };
+    const timer = window.setInterval(() => void check(false), 300_000);
+    const onVis = () => { if (document.visibilityState === "visible") void check(true); };
+    const onOnline = () => void check(true);
     document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("online", check);
-    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("online", check); window.removeEventListener("oo:update", onEvent); };
+    window.addEventListener("online", onOnline);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVis); window.removeEventListener("online", onOnline); window.removeEventListener("oo:update", onEvent); };
   }, [start, noPrint]);
 
   // Track whether the person is active and whether a form has unsaved typing.

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { useClientSession } from "./use-session";
 
 /**
  * Centered announcement pop-up. Shown until its expiry time (checked in the browser and again on the server),
@@ -14,7 +15,7 @@ export function AnnouncementModal({
   dismissible,
   expiresAt,
   personalize,
-  firstName,
+  firstName: firstNameProp,
   stamp,
 }: {
   message: string;
@@ -27,6 +28,8 @@ export function AnnouncementModal({
   firstName: string | null;
   stamp: string;
 }) {
+  const session = useClientSession();
+  const firstName = firstNameProp ?? session.firstName;
   const [open, setOpen] = useState(false);
   const key = `oo_modal_seen_${stamp}`;
 
