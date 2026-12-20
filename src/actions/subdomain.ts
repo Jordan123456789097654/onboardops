@@ -24,17 +24,10 @@ export async function checkSubdomainNameAction(slug: string) {
   });
 }
 
-export async function claimSubdomainAction(input: unknown) {
+export async function claimSubdomainAction(_input: unknown) {
   return run(async () => {
-    const ctx = await requireWorkspaceRole([...OWNER_ONLY]);
-    await enforceRate("subdomain-claim", 20, 3600);
-    const d = z.object({ slug: z.string().min(1).max(60) }).parse(input);
-    const r = await claimSubdomain(ctx.workspaceId, d.slug);
-    await prisma.$transaction(async (tx) => {
-      await writeAudit(tx, { workspaceId: ctx.workspaceId, actorMemberId: ctx.id, actorName: ctx.user.name, actionType: "SUBDOMAIN_CLAIMED", targetType: "Workspace", targetId: ctx.workspaceId, summary: `Workspace address set to ${r.host}` });
-    });
-    done();
-    return { host: r.host };
+    await requireWorkspaceRole([...OWNER_ONLY]);
+    throw new Error("Custom subdomains are currently disabled. Use your onboardops.org/<workspace> link instead.");
   });
 }
 

@@ -9,23 +9,10 @@ import { run } from "./_util";
 
 const statusOf = (d: DomainDetails) => (d.verified && !d.misconfigured ? "VERIFIED" : "PENDING");
 
-export async function connectDomainAction(input: unknown) {
+export async function connectDomainAction(_input: unknown) {
   return run(async () => {
-    const ctx = await requireWorkspaceRole(ADMIN_ROLES);
-    const raw = z.object({ domain: z.string().min(3) }).parse(input).domain;
-    const v = validateDomain(raw);
-    if (!v.ok) throw new Error(v.error);
-    if (ctx.workspace.customDomain && ctx.workspace.customDomain !== v.domain) throw new Error("Remove your current custom domain first.");
-    const taken = await prisma.workspace.findFirst({ where: { customDomain: v.domain, id: { not: ctx.workspaceId } } });
-    if (taken) throw new Error("That domain is already connected to another workspace.");
-    const details = await connectDomain(v.domain);
-    if (details.error) throw new Error(`Vercel could not add the domain: ${details.error}`);
-    await prisma.$transaction(async (tx) => {
-      await tx.workspace.update({ where: { id: ctx.workspaceId }, data: { customDomain: v.domain, domainStatus: statusOf(details), domainCheckedAt: new Date(), domainDetails: details as object } });
-      await writeAudit(tx, { workspaceId: ctx.workspaceId, actorMemberId: ctx.id, actorName: ctx.user.name, actionType: "DOMAIN_CONNECTED", targetType: "Workspace", targetId: ctx.workspaceId, summary: `Custom domain ${v.domain} added (${statusOf(details).toLowerCase()})` });
-    });
-    revalidatePath("/app", "layout");
-    return undefined;
+    await requireWorkspaceRole(ADMIN_ROLES);
+    throw new Error("Custom domains are currently disabled. Use your onboardops.org/<workspace> link instead.");
   });
 }
 

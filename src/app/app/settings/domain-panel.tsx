@@ -13,7 +13,7 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
   const { exec, pending } = useAction();
   const [name, setName] = useState("");
   const copy = (t: string) => { navigator.clipboard?.writeText(t); toast("ok", "Copied"); };
-  const staffUrl = `${baseUrl}/w/${slug}`;
+  const staffUrl = `${baseUrl}/${slug}`;
   const rows: [string, string, string][] = [];
   if (domain && details) {
     for (const v of details.verification) rows.push([v.type, v.domain, v.value]);
@@ -21,7 +21,6 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
   }
   return (
     <div className="space-y-4">
-      <AddressCard a={address} />
       <div className="card p-4 text-[13px]">
         <h2 className="text-sm font-semibold">Staff sign-in link</h2>
         <p className="mt-1 text-soft">Share this with your team. It opens a sign-in page branded with your company name, for employees of {slug}.</p>
@@ -31,12 +30,7 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
       <div className="card p-4 text-[13px]">
         <h2 className="flex items-center gap-2 text-sm font-semibold"><Globe className="h-4 w-4" />Custom domain</h2>
         {!domain ? (
-          <form className="mt-2 space-y-3" onSubmit={(e) => { e.preventDefault(); exec(() => connectDomainAction({ domain: name }), { success: "Domain added. Now add the DNS records below.", onOk: () => router.refresh() }); }}>
-            <p className="text-soft">Put your staff sign-in on your own address, such as <span className="mono">hr.yourcompany.com</span>. Visitors to that address see your company&apos;s staff sign-in and your workspace only. (Partner <span className="mono">*.onboardops.org</span> subdomains are assigned directly by the OnboardOps team.)</p>
-            <Field label="Domain"><input className="input mono" value={name} onChange={(e) => setName(e.target.value)} placeholder="hr.yourcompany.com" /></Field>
-            <button className="btn-primary" disabled={pending || name.length < 4}>{pending ? "Connecting…" : "Connect domain"}</button>
-            {!vercel && <p className="text-xs text-soft">Automatic Vercel connection is not configured on this server (VERCEL_API_TOKEN and VERCEL_PROJECT_ID), so the domain must also be added to the Vercel project by the site owner.</p>}
-          </form>
+          <p className="mt-2 text-soft">Custom domains are disabled right now. Share your <code className="mono text-xs">{staffUrl}</code> link with your team instead.</p>
         ) : (
           <div className="mt-2 space-y-3">
             <div className="flex flex-wrap items-center gap-2"><span className="mono text-sm font-medium">{domain}</span>{status === "VERIFIED" ? <Badge value="ACTIVE" label="Connected" /> : status === "ERROR" ? <Badge value="FAILED" label="Error" /> : <Badge value="PENDING" label="Waiting for DNS" />}{status === "VERIFIED" && <a className="text-accent underline" href={`https://${domain}`} target="_blank" rel="noreferrer">Open</a>}</div>
