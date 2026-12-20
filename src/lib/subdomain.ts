@@ -165,17 +165,7 @@ export async function subdomainLive(slug: string) {
   }
 }
 
-/** Best-effort claim at workspace creation. Never blocks sign-up. */
-export async function autoClaimSubdomain(workspaceId: string, preferred: string) {
-  try {
-    if (!subdomainsEnabled()) return null;
-    const base = preferred.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").replace(/-{2,}/g, "-").slice(0, 40);
-    for (const candidate of [base, `${base.slice(0, 34)}-${Math.floor(Math.random() * 9000 + 1000)}`]) {
-      if (!(await subdomainAvailable(candidate, workspaceId)).ok) continue;
-      return await claimSubdomain(workspaceId, candidate);
-    }
-  } catch {
-    // The owner can claim a name later in Settings.
-  }
+/** Custom subdomains are currently disabled; workspaces use onboardops.org/<slug>. */
+export async function autoClaimSubdomain(_workspaceId: string, _preferred: string) {
   return null;
 }

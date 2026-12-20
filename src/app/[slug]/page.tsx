@@ -6,13 +6,16 @@ import { StaffLogin } from "@/components/staff-login";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: { slug: string } }) {
-  const ws = await prisma.workspace.findUnique({ where: { slug: params.slug }, select: { name: true } });
+  const ws = await prisma.workspace.findFirst({
+    where: { OR: [{ slug: params.slug }, { subdomain: params.slug }] },
+    select: { name: true },
+  });
   return { title: ws ? `${ws.name} staff sign in` : "Staff sign in", robots: { index: false, follow: false } };
 }
 
 export default async function WorkspaceSlugLogin({ params }: { params: { slug: string } }) {
-  const ws = await prisma.workspace.findUnique({
-    where: { slug: params.slug },
+  const ws = await prisma.workspace.findFirst({
+    where: { OR: [{ slug: params.slug }, { subdomain: params.slug }] },
     select: { id: true, name: true, suspendedAt: true, logoUpdatedAt: true },
   });
   if (!ws) notFound();

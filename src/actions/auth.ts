@@ -295,7 +295,7 @@ export async function findWorkplaceAction(input: unknown): Promise<Result<{ url:
     await enforceRate("findws", 30, 600);
     const q = z.string().trim().min(2, "Type at least 2 characters").max(100).parse(input).toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
     const rows = await prisma.workspace.findMany({ where: { OR: [{ slug: { equals: q } }, { name: { contains: q, mode: "insensitive" } }, { customDomain: q }, { subdomain: q.replace(/\.onboardops\.org$/, "") }] }, take: 5, select: { name: true, slug: true, customDomain: true, domainStatus: true, subdomain: true, subdomainStatus: true } });
-    return rows.map((w) => ({ name: w.name, url: w.customDomain && w.domainStatus === "VERIFIED" ? `https://${w.customDomain}` : w.subdomain && w.subdomainStatus === "ACTIVE" ? `https://${subdomainHost(w.subdomain)}` : `/w/${w.slug}` }));
+    return rows.map((w) => ({ name: w.name, url: `/${w.slug}` }));
   });
 }
 
