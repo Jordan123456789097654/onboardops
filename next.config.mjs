@@ -2,7 +2,13 @@ const isDev = process.env.NODE_ENV !== "production";
 const isApiRole = (process.env.SERVICE_ROLE || "").trim().toLowerCase() === "api";
 
 // A value that is the same for every process of one deployment, so open tabs can tell when a new one is live.
-const BUILD_ID = process.env.BUILD_ID_OVERRIDE || process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || "local";
+const BUILD_ID =
+  process.env.BUILD_ID_OVERRIDE ||
+  process.env.VERCEL_DEPLOYMENT_ID ||
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  process.env.DEPLOY_ID ||
+  process.env.COMMIT_REF ||
+  "local";
 
 const apiOrigins = ["https://api.onboardops.org"];
 try {
