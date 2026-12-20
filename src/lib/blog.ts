@@ -4,6 +4,31 @@ const DISCLAIMER = "This article is general information, not legal advice. Emplo
 
 export const posts: Post[] = [
   {
+    slug: "hosting-migration-and-encrypted-data-notice",
+    title: "Hosting migration update and encrypted data notice",
+    description: "What happened during our move to new hosting, which encrypted fields could not be recovered, and what stays intact.",
+    date: "2026-12-20",
+    readMins: 3,
+    body: [
+      { p: ["Today we moved OnboardOps to new hosting infrastructure to keep the platform fast, reliable, and free of background compute bottlenecks. During the move, we also simplified workspace sign-in links to onboardops.org/<your-workspace>."] },
+      { h: "What was lost", p: ["During the hosting transition, our original master encryption keys were not preserved. Because OnboardOps encrypts sensitive fields at rest with envelope encryption, previously encrypted values could not be decrypted under the new keys."] },
+      { p: ["Rather than leaving unreadable placeholders in your workspace, we cleared the affected encrypted records. This includes:"] },
+      { ul: [
+        "Written infraction summaries, confidential manager notes, timeline notes, and appeal text.",
+        "Incident report descriptions, root-cause notes, and investigation entries.",
+        "Performance review notes, coaching notes, and staff request reasons.",
+        "Encrypted employee phone numbers, emergency contacts, credential numbers, and uploaded file attachments.",
+      ] },
+      { h: "What stayed intact", p: ["Your core workspace structure was not encrypted and remains completely intact: workspaces, user accounts, staff rosters, departments, training courses, quizzes, shift checklists, schedules, roles, and policies are all still in place."] },
+      { h: "What you should do next", ul: [
+        "Sign in using your new workspace link at onboardops.org/<your-workspace> (or find your workspace from /login).",
+        "If you had active infractions, incident notes, or uploaded attachments from before today, please re-enter or re-upload any details you still need.",
+        "If you use custom domains, reconnect your domain in Settings using cname.onboardops.org.",
+      ] },
+      { h: "Preventing this going forward", p: ["We are sorry for the disruption this caused. We have updated our key-management and backup procedures so encryption keys are stored independently of any single hosting provider."] },
+    ],
+  },
+  {
     slug: "how-to-document-an-employee-warning",
     title: "How to document an employee warning",
     description: "A plain, step-by-step way to write up a verbal or written warning so it is fair, factual and holds up later.",
