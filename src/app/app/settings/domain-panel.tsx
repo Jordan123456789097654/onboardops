@@ -14,10 +14,16 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
   const [name, setName] = useState("");
   const copy = (t: string) => { navigator.clipboard?.writeText(t); toast("ok", "Copied"); };
   const staffUrl = `${baseUrl}/${slug}`;
+  const defaultCname = "onboardops-jd.netlify.app";
+  const defaultA = "75.2.60.5";
   const rows: [string, string, string][] = [];
-  if (domain && details) {
-    for (const v of details.verification) rows.push([v.type, v.domain, v.value]);
-    rows.push(details.apex ? ["A", "@", details.a] : ["CNAME", domain.split(".")[0], details.cname]);
+  if (domain) {
+    const isApex = domain.split(".").length <= 2;
+    const hostLabel = isApex ? "@" : domain.split(".").slice(0, -2).join(".");
+    const cnameVal = details?.cname && !details.cname.includes("vercel-dns") ? details.cname : defaultCname;
+    const aVal = details?.a && details.a !== "76.76.21.21" ? details.a : defaultA;
+    for (const v of details?.verification ?? []) rows.push([v.type, v.domain, v.value]);
+    rows.push(isApex ? ["A", "@", aVal] : ["CNAME", hostLabel, cnameVal]);
   }
   return (
     <div className="space-y-4">
@@ -31,7 +37,17 @@ export function DomainPanel({ address, slug, baseUrl, domain, status, details, v
         <h2 className="flex items-center gap-2 text-sm font-semibold"><Globe className="h-4 w-4" />Custom domain</h2>
         {!domain ? (
           <form className="mt-2 space-y-3" onSubmit={(e) => { e.preventDefault(); exec(() => connectDomainAction({ domain: name }), { success: "Domain added. Now add the DNS records below.", onOk: () => router.refresh() }); }}>
-            <p className="text-soft">Put your staff sign-in on your own address, such as <span className="mono">hr.yourcompany.com</span>. Point your domain&apos;s DNS to OnboardOps (or forward it to <code className="mono text-xs">{staffUrl}</code>).</p>
+            <p className="text-soft">Put your staff sign-in on your own address, such as <span className="mono">hr.yourcompany.com</span>. Connect it below, then add the DNS record at your domain provider:</p>
+            <div className="rounded-md border border-line bg-muted/50 p-3 text-xs space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span><strong>Subdomain</strong> (e.g. <code className="mono">hr.yourcompany.com</code>): <code className="mono">CNAME</code> → <code className="mono">{defaultCname}</code></span>
+                <button type="button" className="text-accent underline" onClick={() => copy(defaultCname)}>Copy CNAME</button>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span><strong>Root domain</strong> (e.g. <code className="mono">yourcompany.com</code>): <code className="mono">A</code> → <code className="mono">{defaultA}</code></span>
+                <button type="button" className="text-accent underline" onClick={() => copy(defaultA)}>Copy IP</button>
+              </div>
+            </div>
             <Field label="Domain"><input className="input mono" value={name} onChange={(e) => setName(e.target.value)} placeholder="hr.yourcompany.com" /></Field>
             <button className="btn-primary" disabled={pending || name.length < 4}>{pending ? "Connecting…" : "Connect domain"}</button>
             {!vercel && <p className="text-xs text-soft">Automatic host connection is not configured on this server (NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID), so the domain must also be added as a domain alias in Netlify by the site owner.</p>}
