@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Award } from "lucide-react";
 import { HeroToasts } from "@/components/mocks";
 import { Shot } from "@/components/shot";
 import { Reveal } from "@/components/motion";
@@ -38,7 +38,8 @@ export default function Home() {
           <p className="anim-fade-up mt-2 max-w-2xl text-[13px] text-soft" style={{ "--d": "720ms" } as React.CSSProperties}>A tamper-evident audit log keeps the history honest for as long as you keep your workspace.</p>
           <div className="anim-fade-up mt-8 flex flex-wrap items-center gap-3" style={{ "--d": "800ms" } as React.CSSProperties}>
             <Link href="/register" className="btn-primary group !h-11 !px-6 !text-sm">Create a workspace <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
-            <a href="#how" className="btn !h-11 !px-6 !text-sm">See how it works</a>
+            <Link href="/certify" className="btn !h-11 !px-5 !text-sm"><Award className="h-4 w-4 text-accent" /> Free Certifications</Link>
+            <a href="#how" className="btn !h-11 !px-5 !text-sm">See how it works</a>
           </div>
         </div>
         <div className="relative mt-14">
@@ -112,6 +113,20 @@ export default function Home() {
               <Link href="/tools/discipline-ladder" className="btn !h-9 !text-xs">Discipline ladder</Link>
               <Link href="/tools/policy-builder" className="btn !h-9 !text-xs">Policy builder</Link>
               <Link href="/tools" className="btn-primary !h-9 !text-xs">All free tools <ArrowRight className="h-3.5 w-3.5" /></Link>
+            </div>
+          </Reveal>
+          <Reveal delay={180} className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-accent/30 bg-surface p-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="badge border-accent/30 bg-accent/10 text-accent">New</span>
+                <p className="text-sm font-semibold text-ink">OnboardOps Certify — 15 Free Safety &amp; Compliance Certifications</p>
+              </div>
+              <p className="mt-1 text-[13px] text-soft">BLS, CPR/AED, First Aid, Food Handler, HIPAA &amp; OSHA courses with instant 2-page PDF certificates, wallet cards, flashcards and QR verification.</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/certify/flashcards" className="btn !h-9 !text-xs">Flashcards</Link>
+              <Link href="/certify/scenarios" className="btn !h-9 !text-xs">Scenarios</Link>
+              <Link href="/certify" className="btn-primary !h-9 !text-xs">Browse 15 free courses <ArrowRight className="h-3.5 w-3.5" /></Link>
             </div>
           </Reveal>
         </div>

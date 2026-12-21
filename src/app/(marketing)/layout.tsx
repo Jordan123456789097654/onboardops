@@ -5,6 +5,7 @@ import { CookieNotice } from "@/components/cookie-notice";
 import { RefCapture } from "@/components/ref-capture";
 import { SiteFooter } from "@/components/site-footer";
 import { NewsletterAnnouncement } from "@/components/newsletter-announcement";
+import { CertifyAnnouncement } from "@/components/certify-announcement";
 import { prisma } from "@/lib/prisma";
 
 export const revalidate = 300;
@@ -23,6 +24,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
       <main>{children}</main>
       <RefCapture />
       <CookieNotice />
+      <CertifyAnnouncement />
       <NewsletterAnnouncement issue={latest} />
       <SiteFooter />
     </div>

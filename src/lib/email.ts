@@ -150,4 +150,329 @@ export const emails = {
 
   staffAdded: (name: string, role: string) =>
     mail("You were added to the OnboardOps team console", { icon: "team", preheader: `You now have the ${role} role.`, title: "You're on the OnboardOps team", paragraphs: [`Hi ${name}, you now have the ${role} role in the OnboardOps staff console. Sign in with your OnboardOps account.`], button: { label: "Open the staff console", url: `${appUrl()}/admin` } }),
+
+  certifyIssued: (opts: {
+    name: string;
+    courseTitle: string;
+    standardRef: string;
+    certId: string;
+    issuedLong: string;
+    expiresLong: string;
+    token: string;
+    score?: number;
+  }) => {
+    const base = appUrl();
+    const enc = encodeURIComponent(opts.token);
+    const certUrl = `${base}/certify/certificate?token=${enc}`;
+    const pdfUrl = `${base}/api/certify/certificate/pdf?token=${enc}`;
+    const passUrl = `${base}/certify/pass?token=${enc}`;
+    const verifyUrl = `${base}/certify/verify?token=${enc}`;
+    return mail(`Your ${opts.courseTitle} certificate is ready (${opts.certId})`, {
+      icon: "seal",
+      preheader: `Congratulations ${opts.name}! Your ${opts.courseTitle} credential (${opts.certId}) is ready.`,
+      title: `Certificate Issued: ${opts.courseTitle}`,
+      paragraphs: [],
+      blocks: [
+        {
+          t: "p",
+          v: `Hi **${opts.name}**, congratulations on passing **${opts.courseTitle}** on OnboardOps Certify. Your digital certificate and printable CR80 wallet card are ready.`,
+        },
+        {
+          t: "details",
+          v: [
+            ["Recipient", opts.name],
+            ["Credential", opts.courseTitle],
+            ["Certificate ID", opts.certId],
+            ...(typeof opts.score === "number" ? ([["Exam Score", `${opts.score}%`]] as [string, string][]) : []),
+            ["Issued", opts.issuedLong],
+            ["Valid Through", opts.expiresLong],
+            ["Standard", opts.standardRef],
+            ["Instructor", "Jordan Elwood Daniels · OnboardOps Certify"],
+          ],
+        },
+        {
+          t: "callout",
+          tone: "ok",
+          v: "Your 2-page PDF includes both your full Certificate of Completion and your cut-out CR80 Wallet Provider Card.",
+        },
+        {
+          t: "ul",
+          v: [
+            `[Download 2-Page PDF](${pdfUrl})`,
+            `[Open Mobile Wallet Pass](${passUrl})`,
+            `[Verify Credential Online](${verifyUrl})`,
+          ],
+        },
+      ],
+      button: { label: "View & Download Certificate", url: certUrl },
+      note: "Keep this email for your records. Employers can verify your credential anytime using the verification link or Certificate ID above.",
+      footer: "Issued 100% free by OnboardOps Certify (onboardops.org/certify).",
+      align: "left",
+    });
+  },
+
+  certifyRenewalReminder: (opts: {
+    name: string;
+    courseTitle: string;
+    courseSlug: string;
+    certId: string;
+    expiresLong: string;
+    daysLeft: number;
+  }) => {
+    const base = appUrl();
+    const expired = opts.daysLeft <= 0;
+    const when = expired ? "has expired" : `expires in ${opts.daysLeft} day${opts.daysLeft === 1 ? "" : "s"}`;
+    return mail(
+      expired
+        ? `Action needed: Your ${opts.courseTitle} credential has expired`
+        : `Renewal reminder: ${opts.courseTitle} ${when}`,
+      {
+        icon: "clock",
+        preheader: `Your ${opts.courseTitle} credential (${opts.certId}) ${when}. Renew free on OnboardOps Certify.`,
+        title: expired ? "Credential expired — renew free" : "Certification renewal reminder",
+        paragraphs: [],
+        blocks: [
+          {
+            t: "p",
+            v: `Hi **${opts.name}**, your **${opts.courseTitle}** credential (${opts.certId}) ${when} (${opts.expiresLong}).`,
+          },
+          {
+            t: "details",
+            v: [
+              ["Credential", opts.courseTitle],
+              ["Certificate ID", opts.certId],
+              ["Renewal Date", opts.expiresLong],
+              ["Cost to Renew", "$0.00 (100% Free)"],
+            ],
+          },
+          {
+            t: "callout",
+            tone: expired ? "danger" : "warn",
+            v: "Review the updated study modules and pass the exam to generate a fresh 2-page PDF certificate and wallet card immediately.",
+          },
+        ],
+        button: { label: "Renew Free Now", url: `${base}/certify/course/${opts.courseSlug}` },
+        note: "Renewal includes updated ILCOR/AHA, OSHA, FDA, or HIPAA guideline modules at zero cost.",
+        footer: "OnboardOps Certify · onboardops.org/certify",
+        align: "left",
+      }
+    );
+  },
+
+  certifyStudyGuide: (opts: { name?: string; courseTitle: string; courseSlug: string; standardRef: string; durationMins: number }) => {
+    const base = appUrl();
+    const greeting = opts.name ? `Hi **${opts.name}**,` : "Hi there,";
+    return mail(`Study Guide & Prep Kit: ${opts.courseTitle}`, {
+      icon: "book",
+      preheader: `Your free study guide PDF, flashcards, and scenarios for ${opts.courseTitle}.`,
+      title: `Study Kit: ${opts.courseTitle}`,
+      paragraphs: [],
+      blocks: [
+        {
+          t: "p",
+          v: `${greeting} here are your free study materials for **${opts.courseTitle}** (${opts.standardRef}).`,
+        },
+        {
+          t: "details",
+          v: [
+            ["Course", opts.courseTitle],
+            ["Standard", opts.standardRef],
+            ["Estimated Time", `~${opts.durationMins} minutes`],
+            ["Passing Score", "85% (unlimited free retakes)"],
+          ],
+        },
+        {
+          t: "ul",
+          v: [
+            `[Download Printable Study Guide (PDF)](${base}/api/certify/course/${opts.courseSlug}/guide-pdf)`,
+            `[Practice with Interactive Flashcards](${base}/certify/flashcards)`,
+            `[Run Branching Emergency Scenarios](${base}/certify/scenarios)`,
+          ],
+        },
+      ],
+      button: { label: "Start Course & Exam", url: `${base}/certify/course/${opts.courseSlug}` },
+      note: "Audio read-aloud and practice knowledge checks are built into every study module.",
+      footer: "OnboardOps Certify · onboardops.org/certify",
+      align: "left",
+    });
+  },
+
+  certifyExamRetry: (opts: { name: string; courseTitle: string; courseSlug: string; score: number; passPct: number }) => {
+    const base = appUrl();
+    return mail(`Keep going: ${opts.courseTitle} exam review (${opts.score}%)`, {
+      icon: "book",
+      preheader: `You scored ${opts.score}% on ${opts.courseTitle}. Review the study guide and retake free anytime.`,
+      title: "Review & retake anytime for free",
+      paragraphs: [],
+      blocks: [
+        {
+          t: "p",
+          v: `Hi **${opts.name}**, you scored **${opts.score}%** on **${opts.courseTitle}**. A score of **${opts.passPct}%** is required to issue your certificate.`,
+        },
+        {
+          t: "callout",
+          tone: "info",
+          v: "Retakes are 100% free and unlimited. Review the missed topics below and try again whenever you're ready.",
+        },
+        {
+          t: "ul",
+          v: [
+            `[Download Printable Study Guide (PDF)](${base}/api/certify/course/${opts.courseSlug}/guide-pdf)`,
+            `[Review Key Ratios & Temps with Flashcards](${base}/certify/flashcards)`,
+          ],
+        },
+      ],
+      button: { label: "Return to Course", url: `${base}/certify/course/${opts.courseSlug}` },
+      note: "Questions and answer choices are freshly shuffled on every attempt.",
+      footer: "OnboardOps Certify · onboardops.org/certify",
+      align: "left",
+    });
+  },
+
+  certifyGroupAssignment: (opts: {
+    recipientName: string;
+    managerName: string;
+    organization: string;
+    courseTitle: string;
+    courseSlug: string;
+    dueDate?: string;
+  }) => {
+    const base = appUrl();
+    return mail(`${opts.organization} assigned you: ${opts.courseTitle}`, {
+      icon: "invite",
+      preheader: `${opts.managerName} assigned ${opts.courseTitle} on OnboardOps Certify.`,
+      title: `Training assigned: ${opts.courseTitle}`,
+      paragraphs: [],
+      blocks: [
+        {
+          t: "p",
+          v: `Hi **${opts.recipientName}**, **${opts.managerName}** at **${opts.organization}** asked you to complete **${opts.courseTitle}** on OnboardOps Certify.`,
+        },
+        {
+          t: "details",
+          v: [
+            ["Assigned By", `${opts.managerName} (${opts.organization})`],
+            ["Course", opts.courseTitle],
+            ...(opts.dueDate ? ([["Due Date", opts.dueDate]] as [string, string][]) : []),
+            ["Fee", "$0.00 (Free for all staff)"],
+          ],
+        },
+      ],
+      button: { label: "Start Free Certification", url: `${base}/certify/course/${opts.courseSlug}` },
+      note: "Once you pass, download your 2-page PDF certificate or share your verification link with your manager.",
+      footer: "OnboardOps Certify · onboardops.org/certify",
+      align: "left",
+    });
+  },
+
+  certifyVerificationReceipt: (opts: {
+    recipientName: string;
+    courseTitle: string;
+    certId: string;
+    issuedLong: string;
+    expiresLong: string;
+    valid: boolean;
+    token: string;
+  }) => {
+    const base = appUrl();
+    const verifyUrl = `${base}/certify/verify?token=${encodeURIComponent(opts.token)}`;
+    return mail(`Verification Receipt: ${opts.recipientName} — ${opts.certId}`, {
+      icon: "verify",
+      preheader: `Credential ${opts.certId} is ${opts.valid ? "VALID" : "EXPIRED"} for ${opts.recipientName}.`,
+      title: opts.valid ? "Verified Valid Credential" : "Credential Verification (Expired)",
+      paragraphs: [],
+      blocks: [
+        {
+          t: "p",
+          v: `Here is your official OnboardOps Certify verification receipt for **${opts.recipientName}**.`,
+        },
+        {
+          t: "details",
+          v: [
+            ["Status", opts.valid ? "VALID & ACTIVE" : "EXPIRED"],
+            ["Holder", opts.recipientName],
+            ["Credential", opts.courseTitle],
+            ["Certificate ID", opts.certId],
+            ["Issued", opts.issuedLong],
+            ["Valid Through", opts.expiresLong],
+            ["Instructor", "Jordan Elwood Daniels · OnboardOps Certify"],
+          ],
+        },
+      ],
+      button: { label: "Open Live Verification", url: verifyUrl },
+      note: "Signed cryptographically with HMAC-SHA256 by OnboardOps Certify.",
+      footer: "OnboardOps Certify · onboardops.org/certify",
+      align: "left",
+    });
+  },
+
+  certifyWelcome: (opts: { name: string }) => {
+    const base = appUrl();
+    return mail("Welcome to OnboardOps Certify — 15 free certifications", {
+      icon: "welcome",
+      preheader: "Unlimited free BLS, CPR, First Aid, Food Safety, HIPAA & OSHA certifications.",
+      title: "Welcome to OnboardOps Certify",
+      paragraphs: [],
+      blocks: [
+        {
+          t: "p",
+          v: `Hi **${opts.name}**, welcome to **OnboardOps Certify**. Every course, study guide, flashcard deck, and printable PDF certificate is 100% free.`,
+        },
+        {
+          t: "ul",
+          v: [
+            `[Browse all 15 free courses](${base}/certify)`,
+            `[Practice with Interactive Flashcards](${base}/certify/flashcards)`,
+            `[Train on Emergency Scenarios](${base}/certify/scenarios)`,
+            `[Read Safety & Compliance Guides](${base}/certify/blog)`,
+          ],
+        },
+      ],
+      button: { label: "Browse Free Courses", url: `${base}/certify` },
+      note: "No subscriptions, no hidden fees, and instant QR-verified credentials.",
+      footer: "OnboardOps Certify · onboardops.org/certify",
+      align: "left",
+    });
+  },
+
+  certifyLaunch: (opts: { name: string }) => {
+    const base = appUrl();
+    return mail("Introducing OnboardOps Certify — 15 Free Safety & Compliance Certifications", {
+      icon: "seal",
+      preheader: "Free, unlimited BLS, CPR/AED, First Aid, Food Safety, HIPAA & OSHA certifications — now built right into OnboardOps.",
+      title: "Introducing OnboardOps Certify",
+      paragraphs: [],
+      blocks: [
+        {
+          t: "p",
+          v: `Hi **${opts.name || "there"}**, we're excited to announce **OnboardOps Certify** — a 100% free, unlimited safety and compliance certification platform built directly into OnboardOps at **onboardops.org/certify**.`,
+        },
+        {
+          t: "p",
+          v: "Whether you're onboarding new staff or keeping your own credentials current, every course, study guide, exam, and certificate is completely free — no subscriptions, no paywalls, and no hidden fees.",
+        },
+        {
+          t: "ul",
+          v: [
+            "**15 Free Courses:** Basic Life Support (BLS), Standard CPR & AED, Pediatric CPR & Infant Choking, Standard First Aid, Bloodborne Pathogens (OSHA 1910.1030), Food Handler & Food Manager (FDA Food Code), Allergen Awareness (Big 9), HIPAA Privacy & Security, Mental Health First Aid & De-escalation, Fire Safety (PASS/RACE), Hazard Communication (SDS), and Workplace Harassment Prevention.",
+            "**Instant 2-Page PDF & Wallet Card:** Pass an exam to download a full Certificate of Completion (Page 1) and a cut-out CR80 Wallet Provider Card (Page 2) in OnboardOps Blue, Classic Navy/Gold, or Minimalist Black — plus 1-click Add to LinkedIn and a Mobile Pass.",
+            "**Built-In Study Tools & ADA Accessibility:** Printable Study Guide PDFs, Module Knowledge Checks, 22 Interactive Flashcards, Branching Emergency Scenarios, Audio Read-Aloud (TTS), and an optional 20-Minute Timed Exam Mode.",
+            "**Instant Employer Verification:** Every certificate includes a QR code and signed verification link at onboardops.org/certify/verify.",
+          ],
+        },
+        {
+          t: "details",
+          v: [
+            ["Where to access", `${base}/certify`],
+            ["Cost", "$0.00 (100% free, unlimited retakes)"],
+            ["Issued & Signed By", "Jordan Elwood Daniels · Instructor, OnboardOps Certify"],
+          ],
+        },
+      ],
+      button: { label: "Explore Free Certifications", url: `${base}/certify` },
+      note: "Note: OnboardOps Certify provides online cognitive training and examination aligned with published ILCOR/AHA/ECC, OSHA, FDA, and HIPAA guidelines. Verify local acceptance if an employer or licensing board requires an in-person hands-on skills evaluation.",
+      footer: "You received this one-time product announcement because you have an OnboardOps account.",
+      align: "left",
+    });
+  },
 };

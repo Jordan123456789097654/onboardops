@@ -22,6 +22,7 @@ const tos: Extra = {
       <ul>
         <li><strong>Staff records:</strong> employee profiles, departments, job roles, statuses, documents, shift availability and checklists.</li>
         <li><strong>Training:</strong> a course builder, quizzes graded on the server, certificates, reminders, due dates and expiring certifications.</li>
+        <li><strong>OnboardOps Certify (<Link href="/certify">/certify</Link>):</strong> 100% free public safety, healthcare, food safety and OSHA-aligned training courses, interactive flashcards and scenarios, cognitive examinations, printable PDF/PNG completion certificates, CR80 wallet cards and instant credential verification.</li>
         <li><strong>Conduct records:</strong> infraction cases with timelines, acknowledgments, incident reports, performance reviews and 1:1 notes.</li>
         <li><strong>Policies:</strong> publishing, versioning and tracking employee acknowledgments.</li>
         <li><strong>Requests:</strong> leave of absence, retirement and resignation requests, with manager decisions.</li>
@@ -30,6 +31,10 @@ const tos: Extra = {
         <li><strong>Records and audit:</strong> an append-only audit log, exports and printable documents.</li>
       </ul>
       <p>Features are described in the product, in the help center and on our website. Descriptions are summaries, and the Service may behave differently in specific situations. We do not promise that any feature will remain available in its current form.</p>
+    </> },
+    { title: "OnboardOps Certify & public training credentials", body: <>
+      <p>OnboardOps Certify (<Link href="/certify">onboardops.org/certify</Link>) provides free online cognitive training, study guides, interactive flashcards, scenario drills and examinations aligned with published guidelines (including ILCOR, AHA/ECC, OSHA, FDA Food Code, HHS HIPAA and SAMHSA). Completing an examination issues a digital certificate, wallet card and signed verification token at no cost; physical cards are not mailed.</p>
+      <p><strong>No medical advice or hands-on checkoff.</strong> OnboardOps Certify is educational only and does not provide medical, legal or clinical advice. Passing an online cognitive exam does not replace in-person hands-on skills evaluation where an employer, licensing board, state agency or regulator requires live manikin or psychomotor testing. Always verify acceptance with your employer or authority before relying on an online certificate. See our <Link href="/certify/legal">Certify Legal &amp; Policies</Link> for full credential rules.</p>
     </> },
     { title: "Beta status", body: <>
       <p>The Service is in beta. During the beta, the Service is free, may change quickly, may contain errors, and may be unavailable at times. The <Link href="/legal/beta-terms">Beta Program Terms</Link> add specific terms about data, feedback and the end of the beta, and control if they conflict with this section.</p>
@@ -126,6 +131,7 @@ const privacy: Extra = {
     </> },
     { title: "Profile information and photos", body: <p>You can choose a nickname and upload a profile picture in account settings. Pictures are cropped and shrunk in your browser before upload and stored in our database. They are visible only to you and to people who share a workplace with you, and you can remove them at any time. Your full name is used on records and in audit logs; your nickname is a display preference.</p> },
     { title: "Email addresses and verification", body: <p>Your account has a primary email address and may have additional addresses. We email a link to each address to confirm you control it, and we only use a confirmed address to sign you in or to match you to employer records. When an employer creates a record using your email, that record can be matched to your account only after you verify that address and choose to join. Removing an address stops it being used for those purposes.</p> },
+    { title: "OnboardOps Certify local progress and tokens", body: <p>When you use <Link href="/certify">OnboardOps Certify</Link>, module progress and your device wallet of saved certificates are stored locally in your browser (localStorage) and can be cleared at any time. Issued certificates encode your entered recipient name, course title, issue and renewal dates and certificate ID inside a cryptographically signed verification token so anyone with the link or QR code can verify authenticity without exposing other personal data.</p> },
     { title: "Sign-in links, sessions and security data", body: <p>We store one-way hashes of your password and of one-time links (sign-in, verification, invitation and password-reset links), together with when each was created, used or expired. We store counts of failed sign-in attempts and any temporary lockout. Sessions are held in signed, HTTP-only cookies. We keep a log of security-relevant events in the Workspace audit log, such as when a password was reset or when support access was used.</p> },
   ],
   "How we use information": [

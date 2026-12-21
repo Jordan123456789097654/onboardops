@@ -14,6 +14,7 @@ const main = [
   { href: "/why", label: "Why OnboardOps" },
   { href: "/features", label: "Product" },
   { href: "/solutions", label: "Solutions" },
+  { href: "/certify", label: "Certify" },
   { href: "/pricing", label: "Pricing" },
   { href: "/careers", label: "Careers" },
 ];
@@ -35,12 +36,15 @@ export function MarketingNav({ signedIn: signedInProp }: { signedIn: boolean }) 
   useEffect(() => setOpen(false), [path]);
   const inMore = more.some((m) => path === m.href || path.startsWith(m.href + "/"));
   const cta = <Link href={signedIn ? "/app/overview" : "/register"} className="btn-primary group">Open Web App<ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></Link>;
-  const link = (l: { href: string; label: string }) => (
-    <Link key={l.href} href={l.href} className={cn("relative rounded-md px-2.5 py-1.5 transition-colors hover:text-ink", path === l.href ? "font-medium text-ink" : "text-soft")}>
-      {l.label}
-      <span className={cn("absolute inset-x-2.5 -bottom-0.5 h-0.5 origin-left rounded bg-accent transition-transform duration-300", path === l.href ? "scale-x-100" : "scale-x-0")} />
-    </Link>
-  );
+  const link = (l: { href: string; label: string }) => {
+    const active = path === l.href || (l.href === "/certify" && path.startsWith("/certify"));
+    return (
+      <Link key={l.href} href={l.href} className={cn("relative rounded-md px-2.5 py-1.5 transition-colors hover:text-ink", active ? "font-medium text-ink" : "text-soft")}>
+        {l.label}
+        <span className={cn("absolute inset-x-2.5 -bottom-0.5 h-0.5 origin-left rounded bg-accent transition-transform duration-300", active ? "scale-x-100" : "scale-x-0")} />
+      </Link>
+    );
+  };
   return (
     <header className={cn("sticky top-0 z-40 border-b bg-canvas transition-[box-shadow,border-color,background-color] duration-300", scrolled ? "border-line shadow-[0_8px_24px_-16px_rgba(9,9,11,0.25)]" : "border-transparent")}>
       <ScrollProgress />

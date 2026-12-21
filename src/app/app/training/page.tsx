@@ -4,6 +4,7 @@ import { requirePageRole, STAFF_ROLES, MANAGEMENT_ROLES } from "@/lib/rbac";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 import { AssignCourse } from "./assign";
 import { JoinRoster } from "./join-roster";
+import { RequireCertifyModal } from "./require-certify";
 
 export const metadata = { title: "Training Academy" };
 
@@ -17,7 +18,7 @@ export default async function Training() {
   const roles = !ctx.profile ? await prisma.jobRole.findMany({ where: { workspaceId: ctx.workspaceId }, orderBy: { title: "asc" }, select: { id: true, title: true } }) : [];
   return (
     <>
-      <PageHeader title="Training Academy" sub="Course catalog">{canBuild && <Link href="/app/training/analytics" className="btn">Quiz analytics</Link>}{canBuild && <Link href="/app/training/builder" className="btn-primary">New course</Link>}</PageHeader>
+      <PageHeader title="Training Academy" sub="Course catalog">{canBuild && <Link href="/app/training/instructor" className="btn">Instructor &amp; Hands-On</Link>}{canBuild && <RequireCertifyModal employees={employees.map((e) => ({ id: e.id, label: `${e.staffCode} ${e.fullName}` }))} />}{canBuild && <Link href="/app/training/analytics" className="btn">Quiz analytics</Link>}{canBuild && <Link href="/app/training/builder" className="btn-primary">New course</Link>}</PageHeader>
       {!ctx.profile && <JoinRoster roles={roles} />}
       {courses.length === 0 ? <Empty title="No courses yet" hint="Build a course with Markdown lessons and a quiz, then require it on a job role." /> : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
