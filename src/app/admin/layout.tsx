@@ -20,7 +20,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       items: [
         { href: "/admin", label: "Dashboard", icon: "dashboard" },
         ...(s.role !== "VIEWER"
-          ? [{ href: "/admin/status", label: "Status & Incidents", icon: "status", badge: incidents.length, badgeTone: "danger" as const }]
+          ? [
+              { href: "/admin/status", label: "Status & Incidents", icon: "status", badge: incidents.length, badgeTone: "danger" as const },
+              { href: "/admin/shutdown", label: "Shutdown", icon: "status" },
+            ]
           : []),
         { href: "/admin/analytics", label: "Growth analytics", icon: "analytics" },
         { href: "/admin/workspaces", label: "Workspaces", icon: "workspaces" },

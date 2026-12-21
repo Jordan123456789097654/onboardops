@@ -3,6 +3,22 @@ import { ZodError } from "zod";
 import { headers } from "next/headers";
 import { getMaintenanceCached } from "@/lib/maintenance";
 import { areasSentence, areaFor, lockedFor } from "@/lib/maintenance-areas";
+import { getShutdownCached } from "@/lib/shutdown";
+
+/** While platform shutdown is active, block workspace mutations initiated from /app pages. */
+async function shutdownBlock(): Promise<string | null> {
+  try {
+    const s = await getShutdownCached();
+    if (!s.enabled) return null;
+    const ref = headers().get("referer");
+    if (!ref) return null;
+    const path = new URL(ref).pathname;
+    if (path === "/app" || path.startsWith("/app/")) {
+      return "OnboardOps is in read-only shutdown mode until Jan 21, 2027. Only data exports are permitted.";
+    }
+    return null;
+  } catch { return null; }
+}
 
 /** While an area is in maintenance, refuse changes made from its pages. The staff console and sign-in stay open. */
 async function maintenanceBlock(): Promise<string | null> {
@@ -21,6 +37,8 @@ export type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: 
 
 export async function run<T>(fn: () => Promise<T>): Promise<Result<T>> {
   try {
+    const shutdownMsg = await shutdownBlock();
+    if (shutdownMsg) return { ok: false, error: shutdownMsg };
     const blocked = await maintenanceBlock();
     if (blocked) return { ok: false, error: blocked };
     return { ok: true, data: await fn() };

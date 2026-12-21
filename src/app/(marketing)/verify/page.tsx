@@ -1,14 +1,19 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { PageShell } from "@/components/page-shell";
 import { prisma } from "@/lib/prisma";
 import { clientIp, hit } from "@/lib/rate-limit";
 import { headers } from "next/headers";
 import { fmtDate } from "@/lib/utils";
+import { getShutdownCached } from "@/lib/shutdown";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Verify a certificate", description: "Check that an OnboardOps training certificate is real.", alternates: { canonical: "/verify" }, robots: { index: false, follow: true } };
 
 export default async function Verify({ searchParams }: { searchParams: { code?: string } }) {
+  const shutdown = await getShutdownCached();
+  if (shutdown.enabled) redirect("/certify/verify");
+
   const code = (searchParams.code ?? "").trim().toUpperCase().slice(0, 20);
   let result: null | { found: false; limited?: boolean } | { found: true; name: string | null; course: string; employer: string; issued: Date | null; expires: Date | null } = null;
   if (code) {

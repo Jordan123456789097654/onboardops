@@ -11,7 +11,8 @@ import { buildOutageView } from "@/lib/incidents";
 import { OutageGate } from "@/components/outage-gate";
 import { ChatMount } from "@/components/chat-mount";
 import { aiConfigured } from "@/lib/ai/groq";
-import { scheduleCertifyLaunchBroadcastOnce } from "@/lib/certify/launch-broadcast";
+import { ShutdownGate } from "@/components/shutdown-gate";
+import { getShutdownCached } from "@/lib/shutdown";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const display = Inter_Tight({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -29,11 +30,11 @@ export const metadata: Metadata = {
 const themeScript = `document.documentElement.classList.add('js');(function(){try{var t=localStorage.getItem('oo-theme');if(t==='system'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}else if(t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  scheduleCertifyLaunchBroadcastOnce();
-  const [maintenance, announcement, outage] = await Promise.all([
+  const [maintenance, announcement, outage, shutdown] = await Promise.all([
     getMaintenanceCached(),
     getAnnouncementCached(),
     buildOutageView(),
+    getShutdownCached(),
   ]);
   const isOwner = false;
   const firstName: string | null = null;
@@ -47,7 +48,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <UpdateOverlay />
         <ToastProvider>
           <MaintenanceGate maintenance={maintenance} announcement={announcement} isOwner={isOwner}>
-            <OutageGate outage={outage} isOwner={isOwner}>{children}</OutageGate>
+            <ShutdownGate state={shutdown} isOwner={isOwner}>
+              <OutageGate outage={outage} isOwner={isOwner}>{children}</OutageGate>
+            </ShutdownGate>
           </MaintenanceGate>
           {announcement.enabled && announcement.style === "modal" && (
             <AnnouncementModal
@@ -62,7 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               stamp={announcement.updatedAt ?? "1"}
             />
           )}
-          <ChatMount enabled={aiConfigured()} />
+          {!shutdown.enabled && <ChatMount enabled={aiConfigured()} />}
         </ToastProvider>
       </body>
     </html>

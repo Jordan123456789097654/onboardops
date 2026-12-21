@@ -18,6 +18,14 @@ function applyCors(res: NextResponse) {
   return res;
 }
 
+const SHUTDOWN_EXEMPT_API = ["/api/health", "/api/certify", "/api/auth", "/api/session", "/api/export", "/api/admin"];
+
+function isShutdownExemptApi(pathname: string, apiHost: boolean): boolean {
+  if (SHUTDOWN_EXEMPT_API.some((p) => pathname === p || pathname.startsWith(p + "/"))) return true;
+  if (apiHost && (pathname === "/health" || pathname.startsWith("/health/"))) return true;
+  return false;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const host = cleanHost(req.headers.get("x-forwarded-host") || req.headers.get("host"));
@@ -25,6 +33,21 @@ export async function middleware(req: NextRequest) {
   // First line of defense against floods: a cheap in-memory limit on every API route, before any database work.
   const limited = edgeLimit(req, pathname, isApiService(host));
   if (limited) return limited;
+
+  if (process.env.SITE_SHUTDOWN !== "false") {
+    const apiHost = isApiService(host);
+    if ((pathname.startsWith("/api/") || apiHost) && !isShutdownExemptApi(pathname, apiHost)) {
+      return NextResponse.json(
+        {
+          error: "OnboardOps has shut down",
+          code: "service_shutdown",
+          certify: "https://onboardops.org/certify",
+          exportDeadline: "2027-01-21",
+        },
+        { status: 503, headers: { "Cache-Control": "no-store", ...API_CORS } },
+      );
+    }
+  }
 
   // Dedicated API deployment (SERVICE_ROLE=api or api.onboardops.org): serve only moved API routes.
   if (isApiService(host)) {

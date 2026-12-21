@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { ContactForm } from "@/components/contact-form";
+import { SupportClosed } from "@/components/support-closed";
 import { SITE } from "@/lib/site";
 import { FacebookIcon, YouTubeIcon } from "@/components/social-icons";
+import { getShutdownCached } from "@/lib/shutdown";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Contact support", description: "Questions, bug reports or privacy requests. Contact the OnboardOps team.", alternates: { canonical: "/contact" } };
 
-export default function Contact() {
+export default async function Contact() {
+  const shutdown = await getShutdownCached();
+  if (shutdown.enabled) return <SupportClosed />;
+
   const mail = SITE.contactEmail;
   return (
     <PageShell eyebrow="Contact" title="Contact support" intro="Questions, bug reports, privacy requests, security reports and legal notices all come through this form.">

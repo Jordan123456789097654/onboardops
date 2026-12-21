@@ -112,14 +112,14 @@ async function resizeRegistrationLogo(file: File): Promise<string> {
   throw new Error("Could not compress logo under 350 KB. Try a simpler PNG, JPG, or WebP image.");
 }
 
-export function AuthForm({ mode, providers = [], oauthError }: { mode: "login" | "register"; providers?: ("google" | "github")[]; oauthError?: string }) {
+export function AuthForm({ mode, providers = [], oauthError, shutdownEnabled = false, nextPath }: { mode: "login" | "register"; providers?: ("google" | "github")[]; oauthError?: string; shutdownEnabled?: boolean; nextPath?: string }) {
   const router = useRouter();
   const { exec, pending } = useAction();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const [f, setF] = useState({ name: "", email: "", password: "", workspaceName: "" });
   const [accept, setAccept] = useState(false);
   const [magic, setMagic] = useState(false);
-  const [kind, setKind] = useState<"OWNER" | "EMPLOYEE" | "ACCOUNT">("OWNER");
+  const [kind, setKind] = useState<"OWNER" | "EMPLOYEE" | "ACCOUNT">(mode === "register" && shutdownEnabled ? "ACCOUNT" : "OWNER");
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [logoFileName, setLogoFileName] = useState("");
   const [logoBusy, setLogoBusy] = useState(false);
@@ -140,6 +140,15 @@ export function AuthForm({ mode, providers = [], oauthError }: { mode: "login" |
       setLogoBusy(false);
       if (logoInputRef.current) logoInputRef.current.value = "";
     }
+  };
+
+  const safeNext = nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : null;
+  const resolvePostAuthTarget = (to: string) => {
+    if (to.startsWith("/api/") || to.startsWith("/login/2fa") || to === "/banned") return to;
+    if (mode === "register") return shutdownEnabled ? "/certify" : to;
+    if (safeNext) return safeNext;
+    if (shutdownEnabled) return "/certify";
+    return to;
   };
 
   const submit = (e: React.FormEvent) => {
@@ -164,11 +173,12 @@ export function AuthForm({ mode, providers = [], oauthError }: { mode: "login" |
             }),
       {
         onOk: (d) => {
-          if (d.to.startsWith("/api/")) {
-            window.location.href = d.to;
+          const dest = resolvePostAuthTarget(d.to);
+          if (dest.startsWith("/api/")) {
+            window.location.href = dest;
             return;
           }
-          router.push(d.to);
+          router.push(dest);
           router.refresh();
         },
       }
@@ -195,8 +205,32 @@ export function AuthForm({ mode, providers = [], oauthError }: { mode: "login" |
         <div className="flex flex-1 items-center justify-center">
           {mode === "login" && magic ? <div className="w-full max-w-sm"><h1 className="mb-3 text-xl font-semibold">Sign in with a link</h1><MagicLinkBox initialEmail={f.email} onBack={() => setMagic(false)} /></div> : (
           <form onSubmit={submit} className="w-full max-w-sm space-y-4">
-            <div><h1 className="text-xl font-semibold">{mode === "login" ? "Sign in" : kind === "OWNER" ? "Create a workspace" : "Create your account"}</h1><p className="mt-1 text-[13px] text-soft">{mode === "login" ? "Welcome back." : kind === "OWNER" ? "Free during the beta. No card needed." : "For employees. After you verify your email, the workplaces that added you appear for you to join."}</p></div>
-            {mode === "register" && (
+            {mode === "login" && shutdownEnabled && (
+              <div role="status" className="rounded-md border border-sky-300 bg-sky-50 p-3 text-[13px] text-sky-950 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100">
+                OnboardOps Workspaces are in read-only export mode until Jan 21, 2027. Sign in for OnboardOps Certify or to export your workspace data.
+              </div>
+            )}
+            <div>
+              <h1 className="text-xl font-semibold">
+                {mode === "login"
+                  ? "Sign in"
+                  : shutdownEnabled
+                    ? "Create an OnboardOps Certify Account"
+                    : kind === "OWNER"
+                      ? "Create a workspace"
+                      : "Create your account"}
+              </h1>
+              <p className="mt-1 text-[13px] text-soft">
+                {mode === "login"
+                  ? "Welcome back."
+                  : shutdownEnabled
+                    ? "OnboardOps Workspaces are closed, but your free account gives you access to OnboardOps Certify."
+                    : kind === "OWNER"
+                      ? "Free during the beta. No card needed."
+                      : "For employees. After you verify your email, the workplaces that added you appear for you to join."}
+              </p>
+            </div>
+            {mode === "register" && !shutdownEnabled && (
               <div role="radiogroup" aria-label="Account type" className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-muted p-1 text-[13px]">
                 {([["OWNER", "I run a company"], ["EMPLOYEE", "I work for a company"], ["ACCOUNT", "Just an account for now"]] as const).map(([k, l]) => <button type="button" key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={`rounded-md px-2 py-1.5 font-medium transition-all ${kind === k ? "bg-surface shadow-sm" : "text-soft hover:text-ink"}`}>{l}</button>)}
               </div>
@@ -302,7 +336,7 @@ export function AuthForm({ mode, providers = [], oauthError }: { mode: "login" |
                 try { response = await startAuthentication(o.data as Parameters<typeof startAuthentication>[0]); }
                 catch { return { ok: false as const, error: "Passkey sign-in was cancelled or is not available on this device." }; }
                 return passkeyLoginVerifyAction({ response });
-              }, { onOk: (d) => { router.push(d.to); router.refresh(); } })}>Sign in with a passkey</button>
+              }, { onOk: (d) => { router.push(resolvePostAuthTarget(d.to)); router.refresh(); } })}>Sign in with a passkey</button>
             )}
             {mode === "login" && <button type="button" className="btn w-full" onClick={() => setMagic(true)}>Email me a sign-in link instead</button>}
             {mode === "login" && <p className="text-xs text-soft">Company account? <Link className="text-accent" href="/sso">Sign in with single sign-on</Link></p>}

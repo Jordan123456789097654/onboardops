@@ -20,8 +20,31 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
     : <Link href={href} className={cls}>{children}</Link>;
 }
 
-export function SiteFooter() {
+export function SiteFooter({ shutdownEnabled = false }: { shutdownEnabled?: boolean }) {
   const build = (process.env.NEXT_PUBLIC_BUILD_ID || process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7);
+  if (shutdownEnabled) {
+    return (
+      <footer className="no-print mt-24 border-t border-line bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-xs text-soft">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/certify" aria-label="OnboardOps Certify home" className="inline-flex items-center gap-2">
+              <Brand />
+              <span className="font-medium text-ink">OnboardOps Certify</span>
+            </Link>
+            <span>·</span>
+            <StatusBadge />
+          </div>
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="Footer">
+            <FooterLink href="/">Sunset Notice</FooterLink>
+            <FooterLink href="/legal/privacy">Privacy</FooterLink>
+            <FooterLink href="/legal/retention">Data Retention</FooterLink>
+            <FooterLink href="/certify/legal">Certify Legal</FooterLink>
+            {SITE.contactEmail && <a href={`mailto:${SITE.contactEmail}`} className="text-[13px] text-soft transition-colors hover:text-ink">{SITE.contactEmail}</a>}
+          </nav>
+        </div>
+      </footer>
+    );
+  }
   return (
     <footer className="no-print mt-24 border-t border-line bg-surface">
       <div className="mx-auto max-w-6xl px-4 pt-14">

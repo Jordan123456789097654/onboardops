@@ -2,11 +2,17 @@ import Link from "next/link";
 import { LifeBuoy, PlayCircle } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { SupportSearch } from "@/components/support-search";
+import { SupportClosed } from "@/components/support-closed";
 import { articles, categories } from "@/lib/docs";
+import { getShutdownCached } from "@/lib/shutdown";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Help center", description: "Guides for setting up and using OnboardOps." };
 
-export default function Support() {
+export default async function Support() {
+  const shutdown = await getShutdownCached();
+  if (shutdown.enabled) return <SupportClosed />;
+
   return (
     <PageShell eyebrow="Help center" title="How can we help?" intro="Step-by-step guides for setting up your workspace and running training, discipline and checklists.">
       <Link href="/tutorial" className="card mb-8 flex flex-wrap items-center justify-between gap-4 p-5 transition-colors hover:bg-muted">

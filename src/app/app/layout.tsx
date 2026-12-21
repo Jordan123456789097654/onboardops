@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getActiveMembership, listMemberships, unauthPath } from "@/lib/auth";
 import { visibleTo, hasFeature, mfaBlocked } from "@/lib/rbac";
@@ -10,6 +11,7 @@ import { SupportBanner } from "@/components/support-banner";
 import { KeyLockedScreen } from "@/components/key-locked-screen";
 import { isWorkspaceLocked } from "@/lib/cmk";
 import { workspaceLogoUrl } from "@/lib/logo";
+import { daysUntilExportDeadline, getShutdownCached } from "@/lib/shutdown";
 
 export const dynamic = "force-dynamic";
 
@@ -58,8 +60,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (resolvePlatformRole(m.user)) {
     nav.push({ href: "/admin", label: "Staff Console", group: "Platform" });
   }
+  const shutdown = await getShutdownCached();
+  const days = daysUntilExportDeadline(shutdown.exportDeadline);
   return (
     <>
+    {shutdown.enabled && (
+      <div role="status" className="no-print sticky top-0 z-50 flex flex-wrap items-center justify-center gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2 text-[13px] text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <span>
+          Read-Only Export Mode — OnboardOps Workspaces shut down on Dec 21, 2026. Export your workspace data before Jan 21, 2027 ({days} days remaining).
+        </span>
+        <Link href="/app/settings#export" className="btn-primary !h-7 !text-xs">Export Workspace Data</Link>
+      </div>
+    )}
     {m.support && <SupportBanner workspace={m.workspace.name} until={m.support.expiresAt.toISOString()} />}
     <Shell notifications={{ unread, items: notes.map((n) => ({ id: n.id, title: n.title, body: n.body, href: n.href, read: !!n.readAt, at: n.createdAt.toISOString() })) }} nav={nav} workspaces={m.support ? [{ id: m.workspaceId, name: m.workspace.name }] : memberships.map((x) => ({ id: x.workspaceId, name: x.workspace.name }))} activeWorkspaceId={m.workspaceId} workspaceLogoUrl={workspaceLogoUrl(m.workspace)} userName={m.user.nickname || m.user.name} avatarUrl={m.user.avatarUrl} role={m.role}>
       {children}

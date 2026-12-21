@@ -1,8 +1,12 @@
 import { HelpfulVote } from "@/components/helpful-vote";
+import { SupportClosed } from "@/components/support-closed";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { articles, bySlug, categories, type Block } from "@/lib/docs";
 import { SITE } from "@/lib/site";
+import { getShutdownCached } from "@/lib/shutdown";
+
+export const dynamic = "force-dynamic";
 
 export function generateStaticParams() {
   return articles.map((a) => ({ slug: a.slug }));
@@ -28,7 +32,10 @@ function render(b: Block, i: number) {
   }
 }
 
-export default function Article({ params }: { params: { slug: string } }) {
+export default async function Article({ params }: { params: { slug: string } }) {
+  const shutdown = await getShutdownCached();
+  if (shutdown.enabled) return <SupportClosed />;
+
   const a = bySlug(params.slug);
   if (!a) notFound();
   const idx = articles.findIndex((x) => x.slug === a.slug);

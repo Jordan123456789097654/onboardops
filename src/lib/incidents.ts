@@ -452,22 +452,46 @@ function mergeComponents(local: ComponentHealth[], resources: ResourceState[], i
   return [...byService.values()];
 }
 
+function isAutomatedDeployBlip(inc: OpenIncident, nowMs: number): boolean {
+  const isAuto =
+    inc.id.startsWith("kener-") ||
+    /^monitor down/i.test(inc.name) ||
+    inc.reportType === "automatic";
+  if (!isAuto) return false;
+  if (!inc.startedAt) return true;
+  const startedMs = Date.parse(inc.startedAt);
+  if (Number.isNaN(startedMs)) return true;
+  // Ignore transient automated monitor blips during the first 5 minutes (e.g. during deploys/restarts).
+  return nowMs - startedMs < 5 * 60_000;
+}
+
 function classifyMode(opts: {
   outageTestActive: boolean;
   overrideMode: OutageOverrideMode;
   incidents: OpenIncident[];
   components: ComponentHealth[];
+  localCoreHealthy: boolean;
 }): OutageDisplayMode {
   if (opts.outageTestActive) return "lock";
   if (opts.incidents.length === 0) return "none";
   if (opts.overrideMode === "muted") return "none";
+
+  const nowMs = Date.now();
+  const nonDeployIncidents = opts.localCoreHealthy
+    ? opts.incidents.filter((inc) => !isAutomatedDeployBlip(inc, nowMs))
+    : opts.incidents;
+
+  if (nonDeployIncidents.length === 0) return "none";
   if (opts.overrideMode === "banner") return "banner";
 
   // Auto severity split: full-screen lock for core downtime or widespread outage; non-blocking banner for degraded / non-core issues.
   const coreComponentDown = opts.components.some((c) => CORE_SERVICE_IDS.has(c.service) && c.status === "down");
-  if (coreComponentDown) return "lock";
+  if (coreComponentDown && (!opts.localCoreHealthy || nonDeployIncidents.length > 0)) {
+    // If local core services are healthy and only non-core or brief deploy blips exist, never lock the site.
+    if (!opts.localCoreHealthy) return "lock";
+  }
 
-  for (const inc of opts.incidents) {
+  for (const inc of nonDeployIncidents) {
     const st = inc.status.toLowerCase();
     const isDown = st === "downtime" || st === "down" || st === "started";
     if (!isDown) continue;
@@ -502,12 +526,19 @@ export async function buildOutageView(opts?: { forceSync?: boolean }): Promise<O
     };
   }
   const local = await checkAllServices().catch(() => null);
+  const localCoreHealthy = Boolean(
+    local &&
+      local.services.database?.ok !== false &&
+      local.services.auth?.ok !== false &&
+      local.services.api?.ok !== false
+  );
   const components = mergeComponents(local ? Object.values(local.services) : [], snap.resources, snap.incidents);
   const mode = classifyMode({
     outageTestActive: outageTest.active,
     overrideMode: settings.overrideMode,
     incidents: snap.incidents,
     components,
+    localCoreHealthy,
   });
   return {
     active: mode !== "none",
