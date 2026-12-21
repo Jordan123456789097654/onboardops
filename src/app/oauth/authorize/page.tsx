@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { resolvePlatformRole } from "@/lib/platform-role";
 import { isAllowedAppRedirectUri, signAppSsoToken } from "@/lib/sso-app";
 import { Brand, ThemeToggle } from "@/components/ui";
 import { AuthorizeClient } from "./authorize-client";
@@ -73,11 +74,18 @@ export default async function OAuthAuthorizePage({
     redirect(loginUrl);
   }
 
+  const effectiveRole =
+    resolvePlatformRole({
+      email: user.email,
+      platformRole: user.platformRole,
+      emailVerifiedAt: user.emailVerifiedAt,
+    }) ?? "";
+
   const token = await signAppSsoToken({
     sub: user.id,
     email: user.email,
     name: user.name,
-    role: user.platformRole ?? "",
+    role: effectiveRole,
     clientId,
   });
 

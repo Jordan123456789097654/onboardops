@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/auth";
+import { resolvePlatformRole } from "@/lib/platform-role";
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -36,6 +37,7 @@ export async function POST(req: Request) {
       email: true,
       name: true,
       platformRole: true,
+      emailVerifiedAt: true,
       passwordHash: true,
       bannedAt: true,
       deletionRequestedAt: true,
@@ -57,13 +59,19 @@ export async function POST(req: Request) {
     );
   }
 
+  const effectiveRole = resolvePlatformRole({
+    email: user.email,
+    platformRole: user.platformRole,
+    emailVerifiedAt: user.emailVerifiedAt,
+  });
+
   return NextResponse.json({
     ok: true,
     user: {
       id: user.id,
       email: user.email,
       name: user.name,
-      platformRole: user.platformRole,
+      platformRole: effectiveRole,
     },
   });
 }
