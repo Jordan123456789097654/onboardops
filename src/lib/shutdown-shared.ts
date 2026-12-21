@@ -51,6 +51,7 @@ const EXEMPT_ROUTE_PREFIXES = [
   "/certify",
   "/login",
   "/register",
+  "/oauth",
   "/account",
   "/admin",
   "/app",
