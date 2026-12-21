@@ -21,14 +21,21 @@ export const DEFAULT_SHUTDOWN_STATE: ShutdownState = {
     "After an unforgettable beta run, we are shutting down OnboardOps Workspaces effective December 21, 2026. OnboardOps Certify remains 100% free and live.",
   letter: `Dear OnboardOps community,
 
-Thank you from the bottom of our hearts for trusting OnboardOps with your onboarding workflows, checklists, and teams over this past year.
+Thank you from the bottom of our hearts for trusting OnboardOps with your onboarding workflows, checklists, training records, and teams over this past year.
 
-Building OnboardOps started with a simple goal: make employee onboarding calm, structured, and genuinely helpful for growing teams. Watching workspaces come to life, seeing real teams ship checklists, and hearing your feedback every single week has been the highlight of our journey.
+When we started building OnboardOps, the goal was simple: give shift-based teams, restaurants, clinics, and growing businesses one calm, structured place to handle employee onboarding, policies, training, and accountability without drowning in spreadsheets or messy group chats. We poured months of late nights, rewrites, and real care into every single corner of the product—from audit logs and digital acknowledgments to custom domains, compliance matrices, and staff portals.
 
-As of December 21, 2026, OnboardOps Workspaces is entering read-only sunset mode. You can continue signing in to export your workspace data through January 21, 2027, and OnboardOps Certify will remain 100% free and online for everyone.
+At the same time, we want to be completely honest with you about why we are closing OnboardOps Workspaces today.
 
-With deepest gratitude,
-Jordan Daniels & The OnboardOps Team`,
+Simply put, we did not have enough people using OnboardOps to keep up with our ongoing hosting, database, email, and infrastructure payments, and at the end of the day it was no longer worth paying out of pocket every month for a website that almost no one was actively using. Running a full multi-tenant platform—with managed PostgreSQL databases, transactional email delivery, serverless compute, status monitoring, and domain infrastructure—costs real money every single month, even when traffic is quiet. Without enough active teams or sustainable usage to cover those bills, keeping the lights on for the full workspace platform stopped making sense.
+
+On top of the financial reality, our recent infrastructure crunch made the decision even clearer. Hitting Vercel Fluid CPU limits under SSR load, scrambling through an emergency migration to Netlify, and dealing with the encryption key and 2FA reset showed us how fragile it is to keep stretching a platform that isn't supported by real, active demand. Rather than cutting corners or asking teams to rely on rushed infrastructure, we chose to shut down OnboardOps Workspaces cleanly and transparently.
+
+Every single person who signed up, tested a feature, gave us honest feedback, or believed in what we were building meant the world to us. Even if OnboardOps Workspaces never reached the scale we hoped for, building it taught us everything—and we are deeply grateful to everyone who gave it a shot.
+
+As of December 21, 2026, OnboardOps Workspaces is entering read-only sunset mode. You can continue signing in to export all of your workspace records, staff files, and compliance history through January 21, 2027. After that date, workspace data will be permanently deleted. Meanwhile, OnboardOps Certify—our 100% free safety and compliance certification platform—will remain online and free for everyone at /certify.
+
+With deepest gratitude,`,
   infraNote:
     "During our final beta surge, we hit Vercel Fluid CPU exhaustion limits under sustained background and SSR load, requiring an emergency migration to Netlify. During that emergency cutover, our database encryption key and 2FA secrets could not be seamlessly carried over, resulting in a mandatory encryption key and 2FA reset for affected accounts. Rather than asking teams to rebuild trust around rushed infrastructure, we made the honest decision to sunset OnboardOps Workspaces cleanly and give everyone a clear window to export their data.",
   gratitudeNote:
