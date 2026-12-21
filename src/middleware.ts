@@ -18,11 +18,11 @@ function applyCors(res: NextResponse) {
   return res;
 }
 
-const SHUTDOWN_EXEMPT_API = ["/api/health", "/api/certify", "/api/auth", "/api/session", "/api/export", "/api/admin"];
+const SHUTDOWN_EXEMPT_API = ["/api/health", "/api/status", "/api/certify", "/api/auth", "/api/session", "/api/export", "/api/admin"];
 
 function isShutdownExemptApi(pathname: string, apiHost: boolean): boolean {
   if (SHUTDOWN_EXEMPT_API.some((p) => pathname === p || pathname.startsWith(p + "/"))) return true;
-  if (apiHost && (pathname === "/health" || pathname.startsWith("/health/"))) return true;
+  if (apiHost && (pathname === "/" || pathname === "/api" || pathname === "/health" || pathname.startsWith("/health/") || pathname === "/status" || pathname.startsWith("/status/"))) return true;
   return false;
 }
 
