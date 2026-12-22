@@ -67,8 +67,17 @@ export function MarketingNav({ signedIn: signedInProp, shutdownEnabled = false }
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            {!signedIn && <Link href="/login" className="btn hidden sm:inline-flex">Sign in</Link>}
-            <Link href="/account" className="btn hidden sm:inline-flex">Account</Link>
+            {signedIn ? (
+              <Link href="/account" className="btn hidden sm:inline-flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                Signed in{session.firstName ? ` as ${session.firstName}` : ""}
+              </Link>
+            ) : (
+              <>
+                <Link href="/login" className="btn hidden sm:inline-flex">Sign in</Link>
+                <Link href="/account" className="btn hidden sm:inline-flex">Account</Link>
+              </>
+            )}
             <Link href="/app/overview" className="btn-primary hidden sm:inline-flex">Export Data</Link>
             <Dialog.Root open={open} onOpenChange={setOpen}>
               <Dialog.Trigger className="btn !px-2 lg:hidden" aria-label="Open menu"><MenuIcon className="h-4 w-4" /></Dialog.Trigger>

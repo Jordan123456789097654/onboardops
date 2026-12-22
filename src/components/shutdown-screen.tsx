@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Award, BookOpen, CalendarClock, Download, HeartHandshake, Lock, ServerCrash, ShieldCheck } from "lucide-react";
 import { Brand } from "@/components/ui";
 import { StatusBadge } from "@/components/status-badge";
+import { useClientSession } from "@/components/use-session";
 import { daysUntilExportDeadline, type ShutdownState } from "@/lib/shutdown-shared";
 
 const FEATURED_COURSES = [
@@ -46,6 +47,7 @@ const LIGHT_THEME_VARS = {
 } as React.CSSProperties;
 
 export function ShutdownScreen({ state, isOwner }: { state: ShutdownState; isOwner: boolean }) {
+  const session = useClientSession();
   const daysLeft = daysUntilExportDeadline(state.exportDeadline);
   const letterParagraphs = state.letter
     .split(/\n\s*\n/)
@@ -76,12 +78,30 @@ export function ShutdownScreen({ state, isOwner }: { state: ShutdownState; isOwn
             >
               OnboardOps Certify
             </Link>
-            <Link
-              href="/login?next=/app/overview"
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-zinc-900 shadow-sm transition-colors hover:bg-zinc-50"
-            >
-              Sign In / Export
-            </Link>
+            {session.signedIn ? (
+              <>
+                <Link
+                  href="/account"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-900 shadow-sm transition-colors hover:bg-emerald-100"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                  Signed in{session.firstName ? ` as ${session.firstName}` : ""}
+                </Link>
+                <Link
+                  href="/app/overview"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-zinc-900 shadow-sm transition-colors hover:bg-zinc-50"
+                >
+                  Export Data
+                </Link>
+              </>
+            ) : (
+              <Link
+                href="/login?next=/app/overview"
+                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-zinc-900 shadow-sm transition-colors hover:bg-zinc-50"
+              >
+                Sign In / Export
+              </Link>
+            )}
           </nav>
         </div>
       </header>

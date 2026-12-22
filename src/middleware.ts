@@ -18,11 +18,11 @@ function applyCors(res: NextResponse) {
   return res;
 }
 
-const SHUTDOWN_EXEMPT_API = ["/api/health", "/api/status", "/api/certify", "/api/auth", "/api/session", "/api/export", "/api/admin"];
+const SHUTDOWN_EXEMPT_API = ["/api/health", "/api/status", "/api/incidents", "/api/track", "/api/certify", "/api/auth", "/api/session", "/api/export", "/api/admin"];
 
 function isShutdownExemptApi(pathname: string, apiHost: boolean): boolean {
   if (SHUTDOWN_EXEMPT_API.some((p) => pathname === p || pathname.startsWith(p + "/"))) return true;
-  if (apiHost && (pathname === "/" || pathname === "/api" || pathname === "/health" || pathname.startsWith("/health/") || pathname === "/status" || pathname.startsWith("/status/"))) return true;
+  if (apiHost && (pathname === "/" || pathname === "/api" || pathname === "/health" || pathname.startsWith("/health/") || pathname === "/status" || pathname.startsWith("/status/") || pathname === "/track" || pathname.startsWith("/track/"))) return true;
   return false;
 }
 
@@ -36,6 +36,9 @@ export async function middleware(req: NextRequest) {
 
   if (process.env.SITE_SHUTDOWN !== "false") {
     const apiHost = isApiService(host);
+    if ((pathname.startsWith("/api/") || apiHost) && req.method === "OPTIONS") {
+      return new NextResponse(null, { status: 204, headers: API_CORS });
+    }
     if ((pathname.startsWith("/api/") || apiHost) && !isShutdownExemptApi(pathname, apiHost)) {
       return NextResponse.json(
         {
